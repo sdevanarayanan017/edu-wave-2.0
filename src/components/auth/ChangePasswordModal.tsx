@@ -2,149 +2,204 @@
 
 import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
-import {
-  X,
-  Lock,
-  KeyRound,
-  CheckCircle2,
-  AlertCircle,
-  ShieldCheck
-} from 'lucide-react';
+import { Lock, Eye, EyeOff, CheckCircle2, AlertCircle, X, KeyRound } from 'lucide-react';
 
 interface ChangePasswordModalProps {
-  isOpen?: boolean;
-  onClose?: () => void;
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
-  isOpen = false,
+  isOpen,
   onClose,
 }) => {
-  const { changePassword, currentUser } = useApp();
+  const { currentUser, changePassword } = useApp();
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const [currentPass, setCurrentPass] = useState('');
-  const [newPass, setNewPass] = useState('');
-  const [confirmPass, setConfirmPass] = useState('');
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
-
-  if (!isOpen) return null;
+  if (!isOpen || !currentUser) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setErrorMsg('');
+    setSuccessMsg('');
 
-    if (newPass !== confirmPass) {
-      setError('New passwords do not match.');
-      return;
-    }
-    if (newPass.length < 8) {
-      setError('Password must be at least 8 characters long.');
+    if (!currentPassword) {
+      setErrorMsg('Please enter your current password.');
       return;
     }
 
-    const res = changePassword(newPass);
-    if (res.success) {
-      setSuccess(true);
-      setTimeout(() => {
-        if (onClose) onClose();
-        setSuccess(false);
-        setCurrentPass('');
-        setNewPass('');
-        setConfirmPass('');
-      }, 1500);
-    } else {
-      setError(res.message);
+    if (newPassword.length < 6) {
+      setErrorMsg('New password must contain at least 6 characters.');
+      return;
     }
+
+    if (newPassword !== confirmPassword) {
+      setErrorMsg('New passwords do not match. Please re-check.');
+      return;
+    }
+
+    setIsLoading(true);
+    setTimeout(() => {
+      const res = changePassword(newPassword);
+      setIsLoading(false);
+      if (res.success) {
+        setSuccessMsg('Your password has been changed successfully!');
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setTimeout(() => {
+          onClose();
+        }, 1500);
+      } else {
+        setErrorMsg(res.message || 'Failed to update password.');
+      }
+    }, 400);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-in fade-in">
-      <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#261E19]/70 backdrop-blur-md animate-in fade-in">
+      <div className="w-full max-w-md bg-[#FAF7F2] dark:bg-[#241C18] rounded-3xl p-6 sm:p-7 shadow-2xl border border-[#E8DFD3] dark:border-[#382D26] space-y-5">
         
-        {onClose && (
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-[#F5E5E2] dark:bg-[#3D2721] text-[#A65D3C] flex items-center justify-center">
+              <KeyRound className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-black text-[#2B201A] dark:text-[#FAF7F2]">
+                Change Password
+              </h3>
+              <p className="text-xs text-[#786C64] dark:text-[#A89B91]">
+                Update your account security credentials
+              </p>
+            </div>
+          </div>
           <button
             onClick={onClose}
-            className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+            className="p-1.5 rounded-xl hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D] text-[#786C64] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
-        )}
-
-        <div className="flex items-center gap-3 mb-6">
-          <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400">
-            <KeyRound className="w-6 h-6" />
-          </div>
-          <div>
-            <h3 className="text-lg font-black text-slate-900 dark:text-white">
-              Update Password
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              User ID: <span className="font-mono font-bold text-slate-700 dark:text-slate-300">{currentUser?.unique_id}</span>
-            </p>
-          </div>
         </div>
 
-        {error && (
-          <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
+        {/* Alerts */}
+        {errorMsg && (
+          <div className="p-3.5 rounded-2xl bg-[#F9ECE9] dark:bg-[#38201D] border border-[#EED5D0] dark:border-[#54302B] text-xs text-[#8C3A3A] dark:text-[#E89E9E] flex items-start gap-2.5 animate-in fade-in">
+            <AlertCircle className="w-4 h-4 text-[#B34B4B] shrink-0 mt-0.5" />
+            <span className="leading-relaxed font-medium">{errorMsg}</span>
           </div>
         )}
 
-        {success ? (
-          <div className="py-6 text-center space-y-3">
-            <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto animate-bounce" />
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-              Password Updated Successfully!
-            </h4>
-            <p className="text-xs text-slate-500">Redirecting...</p>
+        {successMsg && (
+          <div className="p-3.5 rounded-2xl bg-[#EAF0E8] dark:bg-[#26382B] border border-[#D0DFCE] dark:border-[#38523E] text-xs text-[#3E6E4A] dark:text-[#88C496] flex items-start gap-2.5 animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 text-[#5E7A5E] shrink-0 mt-0.5" />
+            <span className="leading-relaxed font-bold">{successMsg}</span>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                New Password (min 8 chars)
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="password"
-                  value={newPass}
-                  onChange={(e) => setNewPass(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  className="w-full pl-9 pr-3 py-2.5 text-xs bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50"
-                />
-              </div>
-            </div>
+        )}
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Confirm New Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="password"
-                  value={confirmPass}
-                  onChange={(e) => setConfirmPass(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  className="w-full pl-9 pr-3 py-2.5 text-xs bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50"
-                />
-              </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Current Password */}
+          <div>
+            <label className="block text-xs font-bold text-[#786C64] dark:text-[#A89B91] uppercase tracking-wider mb-1.5">
+              Current Password
+            </label>
+            <div className="relative">
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A89B91]" />
+              <input
+                type={showCurrent ? 'text' : 'password'}
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Enter current password"
+                required
+                className="w-full pl-10 pr-10 py-2.5 text-xs bg-[#F2E8DF] dark:bg-[#2C221D] rounded-xl border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2] focus:outline-none focus:ring-1 focus:ring-[#A65D3C]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowCurrent(!showCurrent)}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#A89B91] hover:text-[#2B201A]"
+              >
+                {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
+          </div>
 
+          {/* New Password */}
+          <div>
+            <label className="block text-xs font-bold text-[#786C64] dark:text-[#A89B91] uppercase tracking-wider mb-1.5">
+              New Password
+            </label>
+            <div className="relative">
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A89B91]" />
+              <input
+                type={showNew ? 'text' : 'password'}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="At least 6 characters"
+                required
+                minLength={6}
+                className="w-full pl-10 pr-10 py-2.5 text-xs bg-[#F2E8DF] dark:bg-[#2C221D] rounded-xl border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2] focus:outline-none focus:ring-1 focus:ring-[#A65D3C]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNew(!showNew)}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#A89B91] hover:text-[#2B201A]"
+              >
+                {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Confirm Password */}
+          <div>
+            <label className="block text-xs font-bold text-[#786C64] dark:text-[#A89B91] uppercase tracking-wider mb-1.5">
+              Confirm New Password
+            </label>
+            <div className="relative">
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A89B91]" />
+              <input
+                type={showConfirm ? 'text' : 'password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-type new password"
+                required
+                className="w-full pl-10 pr-10 py-2.5 text-xs bg-[#F2E8DF] dark:bg-[#2C221D] rounded-xl border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2] focus:outline-none focus:ring-1 focus:ring-[#A65D3C]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirm(!showConfirm)}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#A89B91] hover:text-[#2B201A]"
+              >
+                {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-xs font-bold text-[#786C64] hover:text-[#2B201A]"
+            >
+              Cancel
+            </button>
             <button
               type="submit"
-              className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-amber-600 dark:hover:bg-amber-500 text-white font-bold text-xs shadow-lg transition-all"
+              disabled={isLoading}
+              className="px-5 py-2.5 rounded-xl bg-[#A65D3C] hover:bg-[#8F4E31] text-[#FAF7F2] text-xs font-bold shadow-md shadow-[#A65D3C]/20 transition-all disabled:opacity-50"
             >
-              Save New Password
+              {isLoading ? 'Updating...' : 'Save New Password'}
             </button>
-          </form>
-        )}
-
+          </div>
+        </form>
       </div>
     </div>
   );

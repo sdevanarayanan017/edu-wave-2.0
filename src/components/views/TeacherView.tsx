@@ -33,6 +33,7 @@ import {
   AlertCircle,
   HeartHandshake,
 } from 'lucide-react';
+import { InteractiveChart } from '@/components/charts/InteractiveChart';
 
 interface TeacherViewProps {
   activeTab: string;
@@ -878,33 +879,34 @@ export const TeacherView: React.FC<TeacherViewProps> = ({ activeTab, setActiveTa
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>Academic workload estimate only — not a medical or psychological assessment.</span>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {users.filter(u => u.role === 'student').map(student => {
-                  const studentAssignments = assignments.filter(a => a.class_id === student.class_id);
-                  const pendingLoad = studentAssignments.filter(a => a.status !== 'completed').reduce((sum, a) => sum + a.estimated_hours, 0);
-                  const workloadPct = Math.min(100, Math.round((pendingLoad / 40) * 100));
-                  return (
-                    <div key={student.id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-bold text-slate-900 dark:text-white">{student.full_name}</p>
-                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${ workloadPct > 70 ? 'bg-red-100 text-red-700' : workloadPct > 40 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700' }`}>{workloadPct > 70 ? 'High' : workloadPct > 40 ? 'Medium' : 'Low'}</span>
-                      </div>
-                      <div className="space-y-1.5">
-                        <div className="flex justify-between text-xs text-slate-500">
-                          <span>Academic Load Estimate</span>
-                          <span className="font-mono font-bold">{workloadPct}%</span>
-                        </div>
-                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full">
-                          <div className={`h-full rounded-full transition-all ${ workloadPct > 70 ? 'bg-red-500' : workloadPct > 40 ? 'bg-amber-500' : 'bg-sky-500' }`} style={{ width: `${workloadPct}%` }} />
-                        </div>
-                        <p className="text-[10px] text-slate-400">{pendingLoad}h pending work • {studentAssignments.filter(a => a.status === 'completed').length}/{studentAssignments.length} assignments done</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              {(() => {
+                const workloadData = users
+                  .filter(u => u.role === 'student')
+                  .map(student => {
+                    const studentAssignments = assignments.filter(a => a.class_id === student.class_id);
+                    const pendingLoad = studentAssignments
+                      .filter(a => a.status !== 'completed')
+                      .reduce((sum, a) => sum + a.estimated_hours, 0);
+                    const workloadPct = Math.min(100, Math.round((pendingLoad / 40) * 100));
+                    return {
+                      label: student.full_name.split(' ')[0],
+                      value: workloadPct,
+                      color: workloadPct > 70 ? '#ef4444' : workloadPct > 40 ? '#f59e0b' : '#22c55e',
+                    };
+                  });
+                return (
+                  <InteractiveChart
+                    title="Class Workload Distribution"
+                    subtitle="Estimated academic load per student (% of 40h capacity)"
+                    data={workloadData}
+                    unit="%"
+                    defaultType="bar"
+                  />
+                );
+              })()}
             </div>
           )}
+
 
           {analyticsSubTab === 'exams' && (
             <div className="space-y-4">
@@ -936,26 +938,29 @@ export const TeacherView: React.FC<TeacherViewProps> = ({ activeTab, setActiveTa
               </div>
 
               {/* Subject-wise averages */}
-              <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Subject-wise Average Performance</h3>
-                {Array.from(new Set(studentExamRecords.map(r => r.subject_name))).map(subj => {
+              {(() => {
+                const subjectAvgData = Array.from(new Set(studentExamRecords.map(r => r.subject_name))).map(subj => {
                   const records = studentExamRecords.filter(r => r.subject_name === subj);
                   const avg = Math.round(records.reduce((s, r) => s + (r.score / r.total_marks * 100), 0) / records.length);
-                  return (
-                    <div key={subj} className="space-y-1">
-                      <div className="flex justify-between text-xs">
-                        <span className="font-semibold text-slate-700 dark:text-slate-300">{subj}</span>
-                        <span className="font-mono font-bold text-slate-900 dark:text-white">{avg}%</span>
-                      </div>
-                      <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full">
-                        <div className={`h-full rounded-full ${ avg >= 80 ? 'bg-emerald-500' : avg >= 60 ? 'bg-sky-500' : avg >= 40 ? 'bg-amber-500' : 'bg-red-500' }`} style={{ width: `${avg}%` }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                  return {
+                    label: subj,
+                    value: avg,
+                    color: avg >= 80 ? '#22c55e' : avg >= 60 ? '#38bdf8' : avg >= 40 ? '#f59e0b' : '#ef4444',
+                  };
+                });
+                return (
+                  <InteractiveChart
+                    title="Subject-wise Average Performance"
+                    subtitle="Class average score per subject across all exam records"
+                    data={subjectAvgData}
+                    unit="%"
+                    defaultType="bar"
+                  />
+                );
+              })()}
             </div>
           )}
+
         </div>
       )}
 

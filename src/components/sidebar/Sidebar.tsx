@@ -46,19 +46,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const navConfig = {
     student: [
-      { id: 'overview', label: 'Stress & Timetable', icon: <Activity className="w-4 h-4" /> },
-      { id: 'assignments', label: 'Assignments & Notes', icon: <BookOpen className="w-4 h-4" /> },
-      { id: 'calendar', label: 'Academic Calendar', icon: <Calendar className="w-4 h-4" /> },
-      { id: 'projects', label: 'Project Hub & Teams', icon: <FolderGit2 className="w-4 h-4" /> },
+      { id: 'overview', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+      { id: 'assignments', label: 'My Tasks', icon: <CheckCircle2 className="w-4 h-4" /> },
+      { id: 'calendar', label: 'Calendar', icon: <Calendar className="w-4 h-4" /> },
+      { id: 'projects', label: 'Project Hub', icon: <FolderGit2 className="w-4 h-4" /> },
       { id: 'events', label: 'Event Organizers', icon: <HeartHandshake className="w-4 h-4" /> },
-      { id: 'diagnostics', label: '15-MCQ Learning Profile', icon: <Sliders className="w-4 h-4" /> },
+      { id: 'diagnostics', label: 'My Profile', icon: <Sliders className="w-4 h-4" /> },
     ],
     teacher: [
-      { id: 'overview', label: 'Class Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
+      { id: 'overview', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
       { id: 'cross-calendar', label: 'Cross-Subject Calendar', icon: <CalendarRange className="w-4 h-4" /> },
-      { id: 'student-timetable', label: 'Student Timetable View', icon: <GraduationCap className="w-4 h-4" /> },
+      { id: 'student-timetable', label: 'Student Timetable', icon: <GraduationCap className="w-4 h-4" /> },
       { id: 'analytics', label: 'Student Analytics', icon: <Activity className="w-4 h-4" /> },
-      { id: 'assignments', label: 'AI Assignment Creator', icon: <Sparkles className="w-4 h-4 text-sky-500" /> },
+      { id: 'assignments', label: 'AI Assignment Creator', icon: <Sparkles className="w-4 h-4 text-amber-400" /> },
       { id: 'knowledge', label: 'Course Knowledge Base', icon: <BookOpen className="w-4 h-4" /> },
       { id: 'projects', label: 'Project Oversight', icon: <FolderGit2 className="w-4 h-4" /> },
       { id: 'events', label: 'Event Organizers', icon: <HeartHandshake className="w-4 h-4" /> },
@@ -89,49 +89,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {isOpen && (
         <div
           onClick={() => setIsOpen(false)}
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-30 md:hidden"
+          className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-30 md:hidden"
         />
       )}
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed md:sticky top-16 left-0 z-30 h-[calc(100vh-4rem)] w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between p-4 transition-transform duration-300 ease-in-out md:translate-x-0 ${
+        className={`fixed md:sticky top-0 left-0 z-30 h-screen w-64 bg-[#261E19] text-[#E8DFD8] border-r border-[#382D26] flex flex-col justify-between p-4 transition-transform duration-300 ease-in-out md:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="space-y-6">
           
-          {/* User Persona Pill */}
-          <div className="p-3 rounded-2xl bg-sky-50 dark:bg-slate-800/70 border border-sky-200/60 dark:border-slate-700/60">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-700 shrink-0">
-                <img
-                  src={currentUser?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
-                  alt="User"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                  {currentUser?.full_name || 'Guest User'}
-                </p>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-100/80 dark:bg-slate-700/80 text-sky-700 dark:text-sky-300">
-                    {currentUser?.unique_id || 'ADMIN@123'}
-                  </span>
-                  <span className="text-[10px] font-black uppercase text-sky-600 dark:text-sky-400">
-                    {role === 'admin' ? 'ADMIN' : role}
-                  </span>
-                </div>
-              </div>
+          {/* Logo & Tagline matching reference */}
+          <div className="flex items-center gap-3 px-2 pt-2">
+            <div className="w-10 h-10 rounded-2xl bg-[#523F34] flex items-center justify-center text-[#F5EFE6] font-black text-sm shadow-inner">
+              EB
+            </div>
+            <div>
+              <h1 className="text-sm font-black text-[#FAF7F2] tracking-tight">EduWave</h1>
+              <p className="text-[11px] text-[#A89A90] font-medium tracking-wide">
+                Plan • Balance • Breathe
+              </p>
             </div>
           </div>
 
           {/* Navigation Links */}
-          <nav className="space-y-1">
-            <p className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
-              Navigation Portal
-            </p>
+          <nav className="space-y-1.5 pt-2">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
@@ -141,13 +125,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     setActiveTab(item.id);
                     setIsOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all ${
                     isActive
-                      ? 'bg-sky-500 text-white shadow-md shadow-sky-500/30'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-sky-50 dark:hover:bg-slate-800'
+                      ? 'bg-[#3D3128] text-[#FAF7F2] shadow-sm ring-1 ring-[#523F34]'
+                      : 'text-[#B8ACA2] hover:text-[#FAF7F2] hover:bg-[#332821]'
                   }`}
                 >
-                  <span className={isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400'}>
+                  <span className={isActive ? 'text-[#D98A6C]' : 'text-[#8C7D73]'}>
                     {item.icon}
                   </span>
                   <span className="truncate">{item.label}</span>
@@ -158,38 +142,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Floating Quick Action Footer */}
-        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+        <div className="pt-4 border-t border-[#382D26] space-y-3">
           
-          {role === 'student' && (
-            <div className="p-3 rounded-2xl bg-gradient-to-br from-sky-50 to-blue-50 dark:from-sky-950/40 dark:to-blue-950/30 border border-sky-200 dark:border-sky-800/60 space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-sky-800 dark:text-sky-300">Workload Level</span>
-                <span className="font-mono text-sky-600 dark:text-sky-400">
-                  {studentStressResult.normalized_score}%
-                </span>
-              </div>
-              <div className="w-full bg-sky-200/60 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    studentStressResult.normalized_score > 70
-                      ? 'bg-red-500'
-                      : studentStressResult.normalized_score > 45
-                      ? 'bg-amber-500'
-                      : 'bg-sky-500'
-                  }`}
-                  style={{ width: `${studentStressResult.normalized_score}%` }}
-                />
-              </div>
+          {/* User persona mini tile */}
+          <div className="p-2.5 rounded-2xl bg-[#332821] border border-[#42342B] flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl overflow-hidden bg-[#523F34] shrink-0">
+              <img
+                src={currentUser?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
+                alt="User"
+                className="w-full h-full object-cover"
+              />
             </div>
-          )}
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-[#FAF7F2] truncate">
+                {currentUser?.full_name || 'Alex Chen'}
+              </p>
+              <p className="text-[10px] text-[#A89A90] uppercase font-semibold">
+                {role} • {currentUser?.unique_id || 'STU2024001'}
+              </p>
+            </div>
+          </div>
 
           {/* Socratic Chatbot Trigger */}
           <button
             onClick={() => setSocraticDrawerOpen(true)}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold shadow-md shadow-sky-500/30 transition-all active:scale-95"
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-[#A65D3C] hover:bg-[#8F4E31] text-[#FAF7F2] text-xs font-extrabold shadow-md transition-all active:scale-95"
           >
             <Bot className="w-4 h-4" />
-            <span>AI Socratic Study Tutor</span>
+            <span>Ask Socratic AI</span>
           </button>
         </div>
 

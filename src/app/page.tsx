@@ -43,7 +43,7 @@ export default function Home() {
   const role = currentUser.role || 'student';
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white flex flex-col font-sans transition-colors">
+    <div className="min-h-screen bg-[#F5EFE6] dark:bg-[#1A1410] text-[#2B201A] dark:text-[#FAF7F2] flex flex-col font-sans transition-colors">
       
       {/* Interactive Hackathon Live Simulator Banner */}
       <HackathonDemoRunner />

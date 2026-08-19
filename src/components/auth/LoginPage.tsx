@@ -64,25 +64,30 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-between text-slate-100 relative overflow-hidden selection:bg-sky-500 selection:text-slate-950">
+    <div className="min-h-screen bg-[#F5EFE6] dark:bg-[#1A1410] flex flex-col justify-between text-[#2B201A] dark:text-[#FAF7F2] relative overflow-hidden transition-colors selection:bg-[#A65D3C] selection:text-white">
       
-      {/* Ambient background glows */}
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-sky-500/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 -right-40 w-96 h-96 bg-blue-500/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-40 left-1/3 w-96 h-96 bg-sky-400/10 rounded-full blur-3xl pointer-events-none" />
+      {/* Subtle Warm Ambient Glows */}
+      <div className="absolute -top-40 -left-40 w-96 h-96 bg-[#A65D3C]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/2 -right-40 w-96 h-96 bg-[#C49A45]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-40 left-1/3 w-96 h-96 bg-[#5E7A5E]/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Bar */}
       <header className="relative z-10 w-full max-w-7xl mx-auto px-6 py-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-sky-500/20 font-black">
+          <div className="w-10 h-10 rounded-2xl bg-[#A65D3C] flex items-center justify-center text-[#FAF7F2] shadow-md shadow-[#A65D3C]/25 font-black">
             <BrainCircuit className="w-6 h-6" />
           </div>
           <div>
-            <span className="text-xl font-black tracking-tight text-white">
-              EDU<span className="text-sky-400">-WAVE</span>
-            </span>
-            <span className="block text-[10px] uppercase font-extrabold tracking-widest text-slate-400">
-              Academic Intelligence v2.1
+            <div className="flex items-center gap-2">
+              <span className="text-xl font-black tracking-tight text-[#2B201A] dark:text-[#FAF7F2]">
+                Edu<span className="text-[#A65D3C]">Wave</span>
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#F2E8DF] dark:bg-[#3D3128] text-[#A65D3C] dark:text-[#E8A585] border border-[#E0D0C2] dark:border-[#523F34]">
+                Plan • Balance • Breathe
+              </span>
+            </div>
+            <span className="block text-xs text-[#786C64] dark:text-[#A89B91] font-medium">
+              Academic Intelligence Platform
             </span>
           </div>
         </div>
@@ -90,83 +95,83 @@ export const LoginPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             onClick={toggleTheme}
-            className="p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-colors"
+            className="p-2.5 rounded-2xl bg-[#FAF7F2] dark:bg-[#241C18] hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D] border border-[#E8DFD3] dark:border-[#382D26] text-[#786C64] dark:text-[#A89B91] transition-colors"
             title="Toggle theme"
           >
-            {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+            {isDarkMode ? <Sun className="w-4 h-4 text-[#C49A45]" /> : <Moon className="w-4 h-4" />}
           </button>
         </div>
       </header>
 
       {/* Main Login Card Area */}
       <main className="relative z-10 w-full max-w-md mx-auto px-6 py-4 flex-1 flex flex-col justify-center">
-        <div className="p-8 rounded-3xl bg-slate-900/90 border border-slate-800/80 shadow-2xl backdrop-blur-xl space-y-6">
+        <div className="p-8 sm:p-9 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-xl backdrop-blur-xl space-y-6">
           
-          <div className="space-y-1.5 text-center">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 text-sky-300 text-[11px] font-bold border border-sky-500/30 mb-2">
+          <div className="space-y-2 text-center">
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#F5E5E2] dark:bg-[#3D2721] text-[#A65D3C] dark:text-[#E8A585] text-xs font-bold border border-[#E8C7BE] dark:border-[#54302B]">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Multi-Role Academic Portal</span>
+              <span>Institutional Sign-In</span>
             </div>
-            <h1 className="text-2xl font-black tracking-tight text-white">
-              Welcome to EDU-WAVE
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#2B201A] dark:text-[#FAF7F2]">
+              Welcome Back
             </h1>
-            <p className="text-xs text-slate-400">
-              Sign in with your institutional credentials to access your personalized dashboard.
+            <p className="text-sm text-[#786C64] dark:text-[#A89B91] max-w-sm mx-auto">
+              Sign in with your academic credentials to manage tasks, schedules, and stress metrics.
             </p>
           </div>
 
           {errorMessage && (
-            <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 flex items-start gap-2.5 animate-in fade-in">
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-              <span className="leading-relaxed">{errorMessage}</span>
+            <div className="p-4 rounded-2xl bg-[#F9ECE9] dark:bg-[#38201D] border border-[#EED5D0] dark:border-[#54302B] text-xs text-[#8C3A3A] dark:text-[#E89E9E] flex items-start gap-2.5 animate-in fade-in">
+              <AlertCircle className="w-4 h-4 text-[#B34B4B] shrink-0 mt-0.5" />
+              <span className="leading-relaxed font-medium">{errorMessage}</span>
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#786C64] dark:text-[#A89B91] mb-1.5">
                 User ID or Email
               </label>
               <div className="relative">
-                <UserIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <UserIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A89B91]" />
                 <input
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="e.g. ADMIN@123, STU-4001, TCH-3001"
                   required
-                  className="w-full pl-10 pr-4 py-2.5 text-xs bg-slate-950/70 rounded-xl border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-all font-mono"
+                  className="w-full pl-10 pr-4 py-3 text-sm bg-[#F2E8DF] dark:bg-[#2C221D] rounded-2xl border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2] placeholder-[#A89B91] focus:outline-none focus:ring-2 focus:ring-[#A65D3C]/40 focus:border-[#A65D3C] transition-all font-mono"
                 />
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#786C64] dark:text-[#A89B91]">
                   Password
                 </label>
                 <button
                   type="button"
                   onClick={() => setForgotOpen(true)}
-                  className="text-[11px] font-bold text-sky-400 hover:underline"
+                  className="text-xs font-bold text-[#A65D3C] hover:underline"
                 >
                   Forgot Password?
                 </button>
               </div>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A89B91]" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
                   required
-                  className="w-full pl-10 pr-10 py-2.5 text-xs bg-slate-950/70 rounded-xl border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-all font-mono"
+                  className="w-full pl-10 pr-10 py-3 text-sm bg-[#F2E8DF] dark:bg-[#2C221D] rounded-2xl border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2] placeholder-[#A89B91] focus:outline-none focus:ring-2 focus:ring-[#A65D3C]/40 focus:border-[#A65D3C] transition-all font-mono"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#A89B91] hover:text-[#2B201A]"
                   aria-label="Toggle password visibility"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -177,7 +182,7 @@ export const LoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-black text-xs shadow-lg shadow-sky-500/25 transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50"
+              className="w-full py-3.5 rounded-2xl bg-[#A65D3C] hover:bg-[#8F4E31] text-[#FAF7F2] font-black text-sm shadow-lg shadow-[#A65D3C]/25 transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50"
             >
               {isLoading ? (
                 <span>Authenticating...</span>
@@ -191,57 +196,57 @@ export const LoginPage: React.FC = () => {
           </form>
 
           {/* Quick 1-Click Demo Accounts Selector */}
-          <div className="pt-4 border-t border-slate-800/80 space-y-2.5">
-            <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 text-center">
-              Quick 1-Click Demonstration Logins
+          <div className="pt-4 border-t border-[#E8DFD3] dark:border-[#382D26] space-y-2.5">
+            <span className="block text-xs font-bold uppercase tracking-wider text-[#786C64] dark:text-[#A89B91] text-center">
+              Quick 1-Click Demonstration Accounts
             </span>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => handleQuickFill('ADMIN@123', 'ADMIN@123')}
-                className="p-2 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-slate-800 text-left transition-all group"
+                className="p-3 rounded-2xl bg-[#F2E8DF] dark:bg-[#2C221D] hover:bg-[#EAE0D4] dark:hover:bg-[#382D26] border border-[#E8DFD3] dark:border-[#382D26] text-left transition-all group"
               >
-                <div className="flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-sky-400">
-                  <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#2B201A] dark:text-[#FAF7F2] group-hover:text-[#A65D3C]">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#A65D3C]" />
                   <span>Admin</span>
                 </div>
-                <span className="text-[10px] font-mono text-slate-400">ADMIN@123</span>
+                <span className="text-[11px] font-mono text-[#786C64] dark:text-[#A89B91]">ADMIN@123</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleQuickFill('HOD-2001', 'password123')}
-                className="p-2 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-slate-800 text-left transition-all group"
+                className="p-3 rounded-2xl bg-[#F2E8DF] dark:bg-[#2C221D] hover:bg-[#EAE0D4] dark:hover:bg-[#382D26] border border-[#E8DFD3] dark:border-[#382D26] text-left transition-all group"
               >
-                <div className="flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-purple-400">
-                  <Briefcase className="w-3.5 h-3.5 text-purple-400" />
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#2B201A] dark:text-[#FAF7F2] group-hover:text-[#A65D3C]">
+                  <Briefcase className="w-3.5 h-3.5 text-[#C49A45]" />
                   <span>HOD Head</span>
                 </div>
-                <span className="text-[10px] font-mono text-slate-400">HOD-2001</span>
+                <span className="text-[11px] font-mono text-[#786C64] dark:text-[#A89B91]">HOD-2001</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleQuickFill('TCH-3001', 'password123')}
-                className="p-2 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-slate-800 text-left transition-all group"
+                className="p-3 rounded-2xl bg-[#F2E8DF] dark:bg-[#2C221D] hover:bg-[#EAE0D4] dark:hover:bg-[#382D26] border border-[#E8DFD3] dark:border-[#382D26] text-left transition-all group"
               >
-                <div className="flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-blue-400">
-                  <Layers className="w-3.5 h-3.5 text-blue-400" />
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#2B201A] dark:text-[#FAF7F2] group-hover:text-[#A65D3C]">
+                  <Layers className="w-3.5 h-3.5 text-[#4E7A5A]" />
                   <span>Teacher</span>
                 </div>
-                <span className="text-[10px] font-mono text-slate-400">TCH-3001</span>
+                <span className="text-[11px] font-mono text-[#786C64] dark:text-[#A89B91]">TCH-3001</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleQuickFill('STU-4001', 'password123')}
-                className="p-2 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-slate-800 text-left transition-all group"
+                className="p-3 rounded-2xl bg-[#F2E8DF] dark:bg-[#2C221D] hover:bg-[#EAE0D4] dark:hover:bg-[#382D26] border border-[#E8DFD3] dark:border-[#382D26] text-left transition-all group"
               >
-                <div className="flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-sky-400">
-                  <GraduationCap className="w-3.5 h-3.5 text-sky-400" />
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#2B201A] dark:text-[#FAF7F2] group-hover:text-[#A65D3C]">
+                  <GraduationCap className="w-3.5 h-3.5 text-[#A65D3C]" />
                   <span>Student</span>
                 </div>
-                <span className="text-[10px] font-mono text-slate-400">STU-4001</span>
+                <span className="text-[11px] font-mono text-[#786C64] dark:text-[#A89B91]">STU-4001</span>
               </button>
             </div>
           </div>
@@ -250,8 +255,8 @@ export const LoginPage: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 w-full max-w-7xl mx-auto px-6 py-6 text-center text-xs text-slate-400">
-        EDU-WAVE AI Academic Platform • Production Grade Architecture & Intelligent Workload Optimization
+      <footer className="relative z-10 w-full max-w-7xl mx-auto px-6 py-6 text-center text-xs text-[#786C64] dark:text-[#A89B91]">
+        EDU-WAVE • Academic Workload Intelligence & Multi-Role Balance System
       </footer>
 
       {/* Forgot Password Modal */}

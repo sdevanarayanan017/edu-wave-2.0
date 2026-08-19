@@ -16,7 +16,9 @@ import {
   ChevronDown,
   Phone,
   CheckCircle2,
+  KeyRound,
 } from 'lucide-react';
+import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
 
 interface NavbarProps {
   toggleTheme: () => void;
@@ -27,17 +29,18 @@ export const Navbar: React.FC<NavbarProps> = ({ toggleTheme, isDark }) => {
   const { currentUser, logout, whatsAppQueue, setRetakeQuizOpen } = useApp();
   const [isNotificationsOpen, setNotificationsOpen] = useState(false);
   const [isUserMenuOpen, setUserMenuOpen] = useState(false);
+  const [isChangePassOpen, setChangePassOpen] = useState(false);
 
   const roleColor = (role?: string) => {
     switch (role) {
       case 'admin':
-        return 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30';
+        return 'bg-[#F2E8DF] text-[#A65D3C] dark:bg-[#3D3128] dark:text-[#E8A585] border-[#E0D0C2]';
       case 'hod':
-        return 'bg-purple-500/15 text-purple-400 border-purple-500/30';
+        return 'bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border-purple-200';
       case 'teacher':
-        return 'bg-blue-500/15 text-blue-400 border-blue-500/30';
+        return 'bg-[#EBF1E8] text-[#4E7A5A] dark:bg-[#26382B] dark:text-[#88C496] border-[#D4E3CE]';
       default:
-        return 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30';
+        return 'bg-[#F5E5E2] text-[#A65D3C] dark:bg-[#3D2721] dark:text-[#EAA488] border-[#E8C7BE]';
     }
   };
 
@@ -55,25 +58,25 @@ export const Navbar: React.FC<NavbarProps> = ({ toggleTheme, isDark }) => {
   };
 
   return (
-    <nav className="sticky top-0 z-40 w-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
+    <nav className="sticky top-0 z-40 w-full bg-[#FAF7F2]/90 dark:bg-[#241C18]/90 backdrop-blur-md border-b border-[#E8DFD3] dark:border-[#382D26] transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         
         {/* Brand */}
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white shadow-md shadow-sky-500/20 font-black">
+          <div className="w-9 h-9 rounded-2xl bg-[#A65D3C] flex items-center justify-center text-[#FAF7F2] shadow-sm font-black">
             <BrainCircuit className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-base font-black tracking-tight text-slate-900 dark:text-white">
-                EDU<span className="text-sky-500 dark:text-sky-400">-WAVE</span>
+              <span className="text-base font-black tracking-tight text-[#2B201A] dark:text-[#FAF7F2]">
+                Edu<span className="text-[#A65D3C]">Wave</span>
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-                v2.1
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-[#F2E8DF] dark:bg-[#3D3128] text-[#A65D3C] dark:text-[#E8A585] border border-[#E0D0C2] dark:border-[#523F34]">
+                Plan • Balance • Breathe
               </span>
             </div>
-            <span className="hidden sm:block text-[10px] text-slate-400 font-medium">
-              AI Workload & Academic Coordination
+            <span className="hidden sm:block text-[10px] text-[#786C64] dark:text-[#A89B91] font-medium">
+              Academic Workload & Balance System
             </span>
           </div>
         </div>
@@ -177,17 +180,17 @@ export const Navbar: React.FC<NavbarProps> = ({ toggleTheme, isDark }) => {
                     </span>
                   </div>
                 </div>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#786C64]" />
               </div>
 
               {/* User Menu Dropdown */}
               {isUserMenuOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-2 space-y-1 z-50 animate-in fade-in">
-                  <div className="p-2 border-b border-slate-100 dark:border-slate-800 text-xs">
-                    <p className="font-bold text-slate-900 dark:text-white">{currentUser.full_name}</p>
-                    <p className="text-[10px] text-slate-400 font-mono">{currentUser.email}</p>
-                    <p className="text-[10px] text-sky-600 dark:text-sky-400 font-semibold mt-0.5">
-                      Status: {currentUser.role === 'admin' ? 'ADMIN' : currentUser.role.toUpperCase()}
+                <div className="absolute right-0 mt-2 w-60 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-2xl p-2 space-y-1 z-50 animate-in fade-in">
+                  <div className="p-3 border-b border-[#E8DFD3] dark:border-[#382D26] text-xs">
+                    <p className="font-black text-[#2B201A] dark:text-[#FAF7F2]">{currentUser.full_name}</p>
+                    <p className="text-[11px] text-[#786C64] dark:text-[#A89B91] font-mono">{currentUser.email}</p>
+                    <p className="text-[11px] text-[#A65D3C] dark:text-[#E8A585] font-bold mt-1">
+                      Role: {currentUser.role === 'admin' ? 'Administrator' : currentUser.role.toUpperCase()}
                     </p>
                   </div>
 
@@ -197,9 +200,9 @@ export const Navbar: React.FC<NavbarProps> = ({ toggleTheme, isDark }) => {
                         setUserMenuOpen(false);
                         setRetakeQuizOpen(true);
                       }}
-                      className="w-full text-left px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-2 transition-colors"
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-[#2B201A] dark:text-[#FAF7F2] hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D] rounded-2xl flex items-center gap-2 transition-colors"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-sky-500" />
+                      <Sparkles className="w-4 h-4 text-[#A65D3C]" />
                       <span>Retake AI Learning Quiz</span>
                     </button>
                   )}
@@ -207,11 +210,22 @@ export const Navbar: React.FC<NavbarProps> = ({ toggleTheme, isDark }) => {
                   <button
                     onClick={() => {
                       setUserMenuOpen(false);
+                      setChangePassOpen(true);
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-[#2B201A] dark:text-[#FAF7F2] hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D] rounded-2xl flex items-center gap-2 transition-colors"
+                  >
+                    <KeyRound className="w-4 h-4 text-[#A65D3C]" />
+                    <span>Change Password</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
                       logout();
                     }}
-                    className="w-full text-left px-3 py-2 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl flex items-center gap-2 transition-colors"
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-[#B34B4B] hover:bg-[#F9ECE9] dark:hover:bg-[#38201D] rounded-2xl flex items-center gap-2 transition-colors"
                   >
-                    <LogOut className="w-3.5 h-3.5" />
+                    <LogOut className="w-4 h-4" />
                     <span>Sign Out</span>
                   </button>
                 </div>
@@ -222,6 +236,12 @@ export const Navbar: React.FC<NavbarProps> = ({ toggleTheme, isDark }) => {
         </div>
 
       </div>
+
+      {/* Change Password Modal */}
+      <ChangePasswordModal
+        isOpen={isChangePassOpen}
+        onClose={() => setChangePassOpen(false)}
+      />
     </nav>
   );
 };

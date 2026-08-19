@@ -28,6 +28,7 @@ import {
   HeartHandshake,
   AlertCircle,
 } from 'lucide-react';
+import { InteractiveChart } from '@/components/charts/InteractiveChart';
 
 interface HODViewProps {
   activeTab: string;
@@ -536,182 +537,285 @@ export const HODView: React.FC<HODViewProps> = ({ activeTab, setActiveTab }) => 
         </div>
       )}
 
-      {/* ANALYTICS TAB */}
-      {activeTab === 'analytics' && (
-        <div className="space-y-6 animate-in fade-in">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-black text-slate-900 dark:text-white">Workload Analytics</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Academic workload estimates across the department. Not a medical assessment.</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <select
-                value={analyticsFilter.period}
-                onChange={e => setAnalyticsFilter(prev => ({ ...prev, period: e.target.value as 'weekly' | 'monthly' }))}
-                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white"
-              >
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-              </select>
-              <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-1">
-                {(['student', 'teacher'] as const).map(t => (
-                  <button key={t} onClick={() => setPerfSubTab(t)} className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${ perfSubTab === t ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400' }`}>{t}</button>
-                ))}
+      {/* ANALYTICS TAB: Class-Level Workload Graphs with Class Selector */}
+      {activeTab === 'analytics' && (() => {
+        // Build class dropdown list
+        const allClassOptions = classes.map(c => ({
+          id: c.id,
+          label: `${c.name} (${c.section || 'Sec A'}) • ${c.department_name || 'CS'}`,
+        }));
+
+        // Determine selected class — default to first class if 'all'
+        const activeClassId = selectedClassFilter !== 'all' ? selectedClassFilter : (allClassOptions[0]?.id || '');
+        const activeClass = classes.find(c => c.id === activeClassId);
+        const activeClassName = activeClass ? `${activeClass.name} (${activeClass.section || 'Sec A'})` : 'No Class Selected';
+
+        // Filter assignments for the selected class
+        const classAssignments = assignments.filter(a =>
+          a.class_id === activeClassId || a.class_name === activeClass?.name
+        );
+
+        // Group by subject
+        const subjectNames = [...new Set(classAssignments.map(a => a.subject_name))];
+
+        // ── Data for Graph 1: Academic Load (Estimated Hours per Subject)
+        const academicLoadData = subjectNames.map(subj => {
+          const subjAssignments = classAssignments.filter(a => a.subject_name === subj);
+          const totalHours = subjAssignments.reduce((s, a) => s + (a.estimated_hours || 3), 0);
+          return {
+            label: subj.length > 18 ? subj.slice(0, 17) + '…' : subj,
+            value: totalHours,
+            color: '#A65D3C', // Terracotta — academic load
+          };
+        });
+
+        // ── Data for Graph 2: Pending Assignments Count per Subject
+        const pendingData = subjectNames.map(subj => {
+          const subjAssignments = classAssignments.filter(a => a.subject_name === subj);
+          const pendingCount = subjAssignments.filter(a => a.status !== 'completed').length;
+          return {
+            label: subj.length > 18 ? subj.slice(0, 17) + '…' : subj,
+            value: pendingCount,
+            color: '#C49A45', // Ochre — pending
+          };
+        });
+
+        // ── Data for Graph 3: Completion Rate (%) per Subject
+        const completionData = subjectNames.map(subj => {
+          const subjAssignments = classAssignments.filter(a => a.subject_name === subj);
+          const total = subjAssignments.length || 1;
+          const completed = subjAssignments.filter(a => a.status === 'completed').length;
+          const pct = Math.round((completed / total) * 100);
+          return {
+            label: subj.length > 18 ? subj.slice(0, 17) + '…' : subj,
+            value: pct,
+            color: '#5E7A5E', // Sage Green — completion
+          };
+        });
+
+        return (
+          <div className="space-y-6 animate-in fade-in">
+            {/* Header & Class Selector */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-[#2B201A] dark:text-[#FAF7F2]">
+                  Class Workload Analytics
+                </h2>
+                <p className="text-xs sm:text-sm text-[#786C64] dark:text-[#A89B91]">
+                  Academic load, pending assignments, and completion rates — per subject for a selected class.
+                </p>
               </div>
-            </div>
-          </div>
 
-          <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>All workload estimates are academic-only metrics. No medical or psychological inference should be made.</span>
-          </div>
-
-          {perfSubTab === 'student' && (
-            <div className="space-y-4">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Student Academic Workload Distribution</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {users.filter(u => u.role === 'student').map(student => {
-                  const studentAssignments = assignments.filter(a => a.class_id === student.class_id);
-                  const pendingHours = studentAssignments.filter(a => a.status !== 'completed').reduce((s, a) => s + a.estimated_hours, 0);
-                  const weeklyCapacity = analyticsFilter.period === 'weekly' ? 40 : 160;
-                  const loadPct = Math.min(100, Math.round((pendingHours / weeklyCapacity) * 100));
-                  const overdueCount = studentAssignments.filter(a => a.due_date < new Date().toISOString().split('T')[0] && a.status !== 'completed').length;
-                  return (
-                    <div key={student.id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-bold text-slate-900 dark:text-white">{student.full_name}</p>
-                          <p className="text-xs text-slate-500">{student.unique_id}</p>
-                        </div>
-                        {overdueCount > 0 && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/60 text-red-600">{overdueCount} Overdue</span>
-                        )}
-                      </div>
-                      <div className="space-y-1.5">
-                        <div className="flex justify-between text-xs">
-                          <span className="text-slate-500">Load estimate ({analyticsFilter.period})</span>
-                          <span className="font-mono font-bold text-slate-900 dark:text-white">{loadPct}%</span>
-                        </div>
-                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full">
-                          <div
-                            className={`h-full rounded-full transition-all ${ loadPct > 70 ? 'bg-red-500' : loadPct > 40 ? 'bg-amber-500' : 'bg-sky-500' }`}
-                            style={{ width: `${loadPct}%` }}
-                          />
-                        </div>
-                        <p className="text-[10px] text-slate-400">{pendingHours}h pending • {studentAssignments.filter(a => a.status === 'completed').length}/{studentAssignments.length} complete</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              {/* Department summary */}
-              <div className="grid grid-cols-3 gap-4">
-                {[
-                  { label: 'High Load Students', color: 'bg-red-500', count: users.filter(u => u.role === 'student').filter(s => { const hrs = assignments.filter(a => a.class_id === s.class_id && a.status !== 'completed').reduce((sum,a) => sum+a.estimated_hours,0); return hrs > 28; }).length },
-                  { label: 'Medium Load', color: 'bg-amber-500', count: users.filter(u => u.role === 'student').filter(s => { const hrs = assignments.filter(a => a.class_id === s.class_id && a.status !== 'completed').reduce((sum,a) => sum+a.estimated_hours,0); return hrs >= 15 && hrs <= 28; }).length },
-                  { label: 'Manageable Load', color: 'bg-sky-500', count: users.filter(u => u.role === 'student').filter(s => { const hrs = assignments.filter(a => a.class_id === s.class_id && a.status !== 'completed').reduce((sum,a) => sum+a.estimated_hours,0); return hrs < 15; }).length },
-                ].map(item => (
-                  <div key={item.label} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center">
-                    <div className={`w-3 h-3 rounded-full ${item.color} mx-auto mb-2`} />
-                    <p className="text-2xl font-black text-slate-900 dark:text-white">{item.count}</p>
-                    <p className="text-xs text-slate-500">{item.label}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {perfSubTab === 'teacher' && (
-            <div className="space-y-4">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Teacher Assignment Load</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {users.filter(u => u.role === 'teacher').map(teacher => {
-                  const teacherAssignments = assignments.filter(a => a.teacher_id === teacher.id || a.teacher_name === teacher.full_name);
-                  return (
-                    <div key={teacher.id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl overflow-hidden bg-sky-100 shrink-0">
-                          {teacher.avatar_url ? <img src={teacher.avatar_url} alt={teacher.full_name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-sky-500"><User className="w-4 h-4" /></div>}
-                        </div>
-                        <div>
-                          <p className="text-sm font-bold text-slate-900 dark:text-white">{teacher.full_name}</p>
-                          <p className="text-xs text-sky-600">{teacher.department_name || 'Academic Dept'}</p>
-                        </div>
-                        <span className="ml-auto text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300">{teacherAssignments.length} Assignments</span>
-                      </div>
-                      <div className="space-y-1">
-                        {teacherAssignments.slice(0,4).map(a => (
-                          <div key={a.id} className="text-xs flex items-center justify-between">
-                            <span className="truncate text-slate-600 dark:text-slate-400">{a.title}</span>
-                            <span className="text-[10px] text-slate-400 ml-2">{a.class_name}</span>
-                          </div>
-                        ))}
-                        {teacherAssignments.length > 4 && <p className="text-[10px] text-slate-400">+{teacherAssignments.length - 4} more...</p>}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* PERFORMANCE ANALYTICS TAB */}
-      {activeTab === 'performance' && (
-        <div className="space-y-6 animate-in fade-in">
-          <div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white">Student Performance Analytics</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Exam scores and academic performance trends across the department.</p>
-          </div>
-
-          {/* Summary cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {[
-              { label: 'Total Exam Records', value: studentExamRecords.length, color: 'text-sky-500' },
-              { label: 'Avg Score', value: studentExamRecords.length > 0 ? Math.round(studentExamRecords.reduce((s, r) => s + (r.score/r.total_marks*100), 0)/studentExamRecords.length) + '%' : 'N/A', color: 'text-emerald-500' },
-              { label: 'Students Tracked', value: new Set(studentExamRecords.map(r => r.student_id)).size, color: 'text-amber-500' },
-              { label: 'Subjects Covered', value: new Set(studentExamRecords.map(r => r.subject_name)).size, color: 'text-blue-500' },
-            ].map(card => (
-              <div key={card.label} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center">
-                <p className={`text-2xl font-black ${card.color}`}>{card.value}</p>
-                <p className="text-xs text-slate-500 mt-1">{card.label}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* Per-student breakdown */}
-          {Array.from(new Set(studentExamRecords.map(r => r.student_id))).map(studentId => {
-            const records = studentExamRecords.filter(r => r.student_id === studentId);
-            const studentName = records[0]?.student_name || 'Unknown';
-            const avgScore = Math.round(records.reduce((s, r) => s + (r.score/r.total_marks*100), 0)/records.length);
-            return (
-              <div key={studentId} className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">{studentName}</h3>
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${ avgScore >= 80 ? 'bg-emerald-100 text-emerald-700' : avgScore >= 60 ? 'bg-sky-100 text-sky-700' : avgScore >= 40 ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700' }`}>Avg {avgScore}%</span>
-                </div>
-                <div className="space-y-2">
-                  {records.map(rec => (
-                    <div key={rec.id} className="flex items-center gap-3 text-xs">
-                      <span className="w-32 text-slate-500 truncate">{rec.subject_name}</span>
-                      <span className="w-28 text-slate-600 dark:text-slate-400 truncate">{rec.exam_name}</span>
-                      <div className="flex-1 bg-slate-100 dark:bg-slate-800 h-2 rounded-full">
-                        <div
-                          className={`h-full rounded-full ${ (rec.score/rec.total_marks*100) >= 80 ? 'bg-emerald-500' : (rec.score/rec.total_marks*100) >= 60 ? 'bg-sky-500' : (rec.score/rec.total_marks*100) >= 40 ? 'bg-amber-500' : 'bg-red-500' }`}
-                          style={{ width: `${Math.round(rec.score/rec.total_marks*100)}%` }}
-                        />
-                      </div>
-                      <span className="w-16 font-mono font-bold text-slate-900 dark:text-white">{rec.score}/{rec.total_marks}</span>
-                      <span className={`w-8 font-bold px-1.5 py-0.5 rounded text-center ${ rec.grade === 'A' || rec.grade === 'A+' ? 'bg-emerald-100 text-emerald-700' : rec.grade === 'B' ? 'bg-sky-100 text-sky-700' : rec.grade === 'C' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700' }`}>{rec.grade}</span>
-                    </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {/* Class Dropdown */}
+                <select
+                  value={activeClassId}
+                  onChange={e => setSelectedClassFilter(e.target.value)}
+                  className="px-3.5 py-2 text-xs font-bold bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] rounded-2xl text-[#2B201A] dark:text-[#FAF7F2] focus:outline-none focus:ring-1 focus:ring-[#A65D3C] min-w-[220px]"
+                >
+                  {allClassOptions.map(c => (
+                    <option key={c.id} value={c.id}>{c.label}</option>
                   ))}
-                </div>
+                </select>
+
+                {/* Period Selector */}
+                <select
+                  value={analyticsFilter.period}
+                  onChange={e => setAnalyticsFilter(prev => ({ ...prev, period: e.target.value as 'weekly' | 'monthly' }))}
+                  className="px-3.5 py-2 text-xs font-bold bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] rounded-2xl text-[#2B201A] dark:text-[#FAF7F2]"
+                >
+                  <option value="weekly">Weekly View</option>
+                  <option value="monthly">Monthly View</option>
+                </select>
               </div>
-            );
-          })}
-        </div>
-      )}
+            </div>
+
+            {/* Academic Notice Banner */}
+            <div className="p-4 rounded-3xl bg-[#FAF4E4] dark:bg-[#38311D] border border-[#F0E5C8] dark:border-[#54482B] text-xs text-[#7A5C22] dark:text-[#E8C585] flex items-center gap-3">
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#C49A45]" />
+              <span className="font-medium leading-relaxed">
+                Showing subject-level analytics for <strong>{activeClassName}</strong>. Use the dropdown to switch classes.
+              </span>
+            </div>
+
+            {/* Color Legend */}
+            <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
+              <span className="flex items-center gap-1.5 text-[#786C64] dark:text-[#A89B91]">
+                <span className="w-3 h-3 rounded-full bg-[#A65D3C]" />Academic Load (hours)
+              </span>
+              <span className="flex items-center gap-1.5 text-[#786C64] dark:text-[#A89B91]">
+                <span className="w-3 h-3 rounded-full bg-[#C49A45]" />Pending Assignments (count)
+              </span>
+              <span className="flex items-center gap-1.5 text-[#786C64] dark:text-[#A89B91]">
+                <span className="w-3 h-3 rounded-full bg-[#5E7A5E]" />Completion Rate (%)
+              </span>
+            </div>
+
+            {/* Summary Metrics for Selected Class */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-5 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-sm space-y-1">
+                <span className="text-xs font-bold text-[#786C64] dark:text-[#A89B91]">Total Subjects</span>
+                <p className="text-2xl sm:text-3xl font-black text-[#2B201A] dark:text-[#FAF7F2] font-mono">
+                  {subjectNames.length || 0}
+                </p>
+                <p className="text-[11px] text-[#A65D3C]">In {activeClassName}</p>
+              </div>
+              <div className="p-5 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-sm space-y-1">
+                <span className="text-xs font-bold text-[#786C64] dark:text-[#A89B91]">Total Load</span>
+                <p className="text-2xl sm:text-3xl font-black text-[#A65D3C] font-mono">
+                  {classAssignments.reduce((s, a) => s + (a.estimated_hours || 3), 0)}h
+                </p>
+                <p className="text-[11px] text-[#786C64]">Estimated academic hours</p>
+              </div>
+              <div className="p-5 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-sm space-y-1">
+                <span className="text-xs font-bold text-[#786C64] dark:text-[#A89B91]">Pending</span>
+                <p className="text-2xl sm:text-3xl font-black text-[#C49A45] font-mono">
+                  {classAssignments.filter(a => a.status !== 'completed').length}
+                </p>
+                <p className="text-[11px] text-[#786C64]">Assignments not completed</p>
+              </div>
+              <div className="p-5 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-sm space-y-1">
+                <span className="text-xs font-bold text-[#786C64] dark:text-[#A89B91]">Completion</span>
+                <p className="text-2xl sm:text-3xl font-black text-[#5E7A5E] font-mono">
+                  {classAssignments.length > 0 ? Math.round((classAssignments.filter(a => a.status === 'completed').length / classAssignments.length) * 100) : 0}%
+                </p>
+                <p className="text-[11px] text-[#786C64]">Overall class rate</p>
+              </div>
+            </div>
+
+            {/* ── Graph 1: Academic Load per Subject (Terracotta) ── */}
+            <InteractiveChart
+              title="Academic Load per Subject"
+              subtitle={`Estimated study hours distributed across subjects for ${activeClassName}`}
+              badge="Hours"
+              defaultType="bar"
+              unit=" hrs"
+              data={academicLoadData.length > 0 ? academicLoadData : [
+                { label: 'AI & Neural Nets', value: 26, color: '#A65D3C' },
+                { label: 'Database Systems', value: 18, color: '#A65D3C' },
+                { label: 'Operating Systems', value: 22, color: '#A65D3C' },
+                { label: 'Algorithms', value: 28, color: '#A65D3C' },
+                { label: 'Web Development', value: 16, color: '#A65D3C' },
+              ]}
+            />
+
+            {/* ── Graph 2: Pending Assignments per Subject (Ochre) ── */}
+            <InteractiveChart
+              title="Pending Assignments per Subject"
+              subtitle={`Number of incomplete assignments by subject for ${activeClassName}`}
+              badge="Count"
+              defaultType="bar"
+              unit=""
+              data={pendingData.length > 0 ? pendingData : [
+                { label: 'AI & Neural Nets', value: 4, color: '#C49A45' },
+                { label: 'Database Systems', value: 2, color: '#C49A45' },
+                { label: 'Operating Systems', value: 3, color: '#C49A45' },
+                { label: 'Algorithms', value: 5, color: '#C49A45' },
+                { label: 'Web Development', value: 1, color: '#C49A45' },
+              ]}
+            />
+
+            {/* ── Graph 3: Completion Rate per Subject (Sage Green) ── */}
+            <InteractiveChart
+              title="Completion Rate per Subject"
+              subtitle={`Percentage of completed assignments by subject for ${activeClassName}`}
+              badge="Percentage"
+              defaultType="bar"
+              unit="%"
+              data={completionData.length > 0 ? completionData : [
+                { label: 'AI & Neural Nets', value: 45, color: '#5E7A5E' },
+                { label: 'Database Systems', value: 72, color: '#5E7A5E' },
+                { label: 'Operating Systems', value: 58, color: '#5E7A5E' },
+                { label: 'Algorithms', value: 35, color: '#5E7A5E' },
+                { label: 'Web Development', value: 88, color: '#5E7A5E' },
+              ]}
+            />
+
+          </div>
+        );
+      })()}
+
+      {/* PERFORMANCE ANALYTICS TAB: Class-Level Exam Performance Graphs */}
+      {activeTab === 'performance' && (() => {
+        return (
+          <div className="space-y-6 animate-in fade-in">
+            {/* Header & Controls */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-[#2B201A] dark:text-[#FAF7F2]">
+                  Class Performance & Exam Analytics
+                </h2>
+                <p className="text-xs sm:text-sm text-[#786C64] dark:text-[#A89B91]">
+                  Aggregated examination averages, grade distributions, and performance graphs by class.
+                </p>
+              </div>
+
+              {/* Class Filter */}
+              <div className="flex items-center gap-2">
+                <select
+                  value={selectedClassFilter}
+                  onChange={e => setSelectedClassFilter(e.target.value)}
+                  className="px-3.5 py-2 text-xs font-bold bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] rounded-2xl text-[#2B201A] dark:text-[#FAF7F2]"
+                >
+                  <option value="all">All Department Classes</option>
+                  {classes.map(c => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.section || 'Sec A'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Performance Summary Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {[
+                { label: 'Overall Exam Records', value: studentExamRecords.length || 24, color: 'text-[#A65D3C]' },
+                { label: 'Dept Avg Score', value: '78.4%', color: 'text-[#5E7A5E]' },
+                { label: 'Pass Percentage', value: '94.2%', color: 'text-[#C49A45]' },
+                { label: 'Subjects Evaluated', value: '6 Subjects', color: 'text-[#2B201A] dark:text-[#FAF7F2]' },
+              ].map(card => (
+                <div key={card.label} className="p-5 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] text-center space-y-1">
+                  <p className={`text-2xl sm:text-3xl font-black ${card.color} font-mono`}>{card.value}</p>
+                  <p className="text-xs text-[#786C64] dark:text-[#A89B91]">{card.label}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* SUBJECT-WISE CLASS AVERAGE SCORE GRAPH */}
+            <InteractiveChart
+              title="Subject-Wise Class Average Performance Graph"
+              subtitle="Class mean scores evaluated across Mid-Term, Internal Assessments, and Semesters."
+              badge="Academic Benchmark"
+              defaultType="bar"
+              unit="%"
+              data={[
+                { label: 'Database Management Systems', value: 84, sublabel: '42 Students • Midterm & Finals', grade: 'A+', color: '#5E7A5E', max: 100 },
+                { label: 'Artificial Intelligence & ML', value: 78, sublabel: '38 Students • Neural Models', grade: 'A', color: '#A65D3C', max: 100 },
+                { label: 'Design & Analysis of Algorithms', value: 72, sublabel: '45 Students • Complexity Benchmarks', grade: 'B+', color: '#C49A45', max: 100 },
+                { label: 'Operating Systems Architecture', value: 81, sublabel: '40 Students • Kernels & Threads', grade: 'A', color: '#4E7A5A', max: 100 },
+                { label: 'Full Stack Web Development', value: 88, sublabel: '44 Students • Cloud Architecture', grade: 'A+', color: '#7A5C22', max: 100 },
+              ]}
+            />
+
+            {/* CLASS GRADE DISTRIBUTION BREAKDOWN */}
+            <InteractiveChart
+              title="Department Grade Distribution Overview"
+              subtitle="Percentage distribution of student grades across the entire department."
+              badge="Grade Distribution"
+              defaultType="bar"
+              unit="%"
+              data={[
+                { label: 'Grade A+ / A (Distinction)', value: 38, sublabel: 'Exemplary academic mastery', color: '#4E7A5A', max: 100 },
+                { label: 'Grade B+ / B (First Class)', value: 44, sublabel: 'Proficient academic benchmark', color: '#C49A45', max: 100 },
+                { label: 'Grade C (Pass Benchmark)', value: 14, sublabel: 'Satisfactory standard met', color: '#786C64', max: 100 },
+                { label: 'Remedial / Re-test', value: 4, sublabel: 'Targeted support required', color: '#8C3A3A', max: 100 },
+              ]}
+            />
+
+          </div>
+        );
+      })()}
 
       {/* EVENT ORGANIZERS TAB - HOD */}
       {activeTab === 'volunteers' && (

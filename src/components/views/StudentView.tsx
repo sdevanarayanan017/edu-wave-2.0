@@ -7,6 +7,7 @@ import { ContextualAssignmentModal } from '../student/ContextualAssignmentModal'
 import { StudySessionTimerModal } from '../student/StudySessionTimerModal';
 import { LearningProfileQuizModal } from '../student/LearningProfileQuizModal';
 import { getTopNextTaskRecommendation } from '@/lib/learningProfileEngine';
+import { InteractiveChart } from '@/components/charts/InteractiveChart';
 import {
   Activity,
   Calendar as CalendarIcon,
@@ -20,6 +21,7 @@ import {
   Flame,
   ArrowUpRight,
   Plus,
+  Bell,
   Layers,
   ChevronRight,
   TrendingDown,
@@ -245,28 +247,40 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
     setProfileEditOpen(false);
   };
 
+  const peakDay = useMemo(() => {
+    if (!studentStressResult.daily_projections || studentStressResult.daily_projections.length === 0) {
+      return { name: 'Wednesday', hours: 6 };
+    }
+    const maxDay = [...studentStressResult.daily_projections].sort((a, b) => b.stress_score - a.stress_score)[0];
+    const hours = Math.max(3, Math.round((maxDay.stress_score / 100) * 8));
+    return {
+      name: maxDay.day_name || maxDay.dayName || 'Wednesday',
+      hours: hours,
+    };
+  }, [studentStressResult.daily_projections]);
+
   const priorityBadge = (level: string) => {
     switch (level) {
       case 'critical':
       case 'high':
-        return 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800';
+        return 'bg-[#F5E5E2] text-[#A65D3C] border-[#E8C7BE]';
       case 'medium':
-        return 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800';
+        return 'bg-[#F3ECE0] text-[#947844] border-[#E3D7C5]';
       default:
-        return 'bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400 border-sky-200 dark:border-sky-800';
+        return 'bg-[#EAF0E8] text-[#4E7A5A] border-[#D0DFCE]';
     }
   };
 
   const statusBadge = (status: string) => {
     switch (status) {
       case 'completed':
-        return 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800';
+        return 'bg-[#EAF0E8] text-[#4E7A5A] border-[#D0DFCE]';
       case 'overdue':
-        return 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800 animate-pulse';
+        return 'bg-[#F9ECE9] text-[#B34B4B] border-[#EED5D0] animate-pulse';
       case 'in_progress':
-        return 'bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400 border-sky-200 dark:border-sky-800';
+        return 'bg-[#F3ECE0] text-[#947844] border-[#E3D7C5]';
       default:
-        return 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700';
+        return 'bg-[#F2E8DF] text-[#786C64] border-[#E0D0C2]';
     }
   };
 
@@ -311,440 +325,391 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
   return (
     <div className="space-y-6">
       
-      {/* OVERVIEW TAB: Stress Prediction Engine & Burnout Dashboard */}
+      {/* OVERVIEW TAB: Redesigned to Match Reference Images */}
       {activeTab === 'overview' && (
         <div className="space-y-6 animate-in fade-in">
 
-          {/* Mandatory Profile Completion Gauge */}
-          <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 w-full sm:w-auto">
-              <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
-                <svg className="w-12 h-12 transform -rotate-90" viewBox="0 0 36 36">
-                  <path
-                    className="text-slate-200 dark:text-slate-700 stroke-current"
-                    strokeWidth="3"
-                    fill="none"
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                  />
-                  <path
-                    className={`${profileCompletion === 100 ? 'text-emerald-500' : 'text-sky-500'} stroke-current transition-all duration-500`}
-                    strokeWidth="3"
-                    strokeDasharray={`${profileCompletion}, 100`}
-                    strokeLinecap="round"
-                    fill="none"
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                  />
-                </svg>
-                <span className="absolute text-[11px] font-mono font-black text-slate-900 dark:text-white">
-                  {profileCompletion}%
-                </span>
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h4 className="text-xs font-black text-slate-900 dark:text-white">
-                    Profile & Academic Bio Completion
-                  </h4>
-                  {profileCompletion === 100 ? (
-                    <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600">
-                      Completed
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-600">
-                      Bio Mandatory
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  {profileCompletion === 100
-                    ? 'All academic credentials and personal bio are verified.'
-                    : 'Add your About Me / Bio to reach 100% profile status.'}
-                </p>
-              </div>
+          {/* Top Header Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#2B201A] dark:text-[#FAF7F2]">
+                Student Dashboard
+              </h1>
+              <p className="text-xs sm:text-sm text-[#786C64] dark:text-[#A89B91] font-medium mt-0.5">
+                Your academic workload at a glance.
+              </p>
             </div>
 
-            <button
-              onClick={() => {
-                setEditName(currentUser?.full_name || '');
-                setEditPhone(currentUser?.phone || '');
-                setEditBio(currentUser?.bio || '');
-                setEditAvatarUrl(currentUser?.avatar_url || '');
-                setProfileEditOpen(true);
-              }}
-              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800 text-xs font-bold transition-all flex items-center justify-center gap-1.5 shrink-0"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>{profileCompletion === 100 ? 'Update Profile' : 'Complete Profile & Bio'}</span>
-            </button>
-          </div>
-          
-          {/* Top Hero: Real-time Mathematical Stress Gauge */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-sky-950 p-6 sm:p-8 text-white shadow-2xl border border-slate-700/60">
-            <div className="absolute -top-32 -right-32 w-80 h-80 bg-sky-500/20 rounded-full blur-3xl pointer-events-none" />
-            
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              
-              {/* Left Details */}
-              <div className="lg:col-span-8 space-y-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-bold border border-sky-500/30">
-                  <Activity className="w-3.5 h-3.5" />
-                  <span>Proactive Academic Workload Forecast</span>
-                </div>
-                
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
-                  Welcome back, {currentUser?.full_name || 'Alex'}!
-                </h1>
-                
-                <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
-                  Your academic schedule is calibrated across{' '}
-                  <strong className="text-white">{assignments.length} assignments</strong> and your 15-question numerical learning profile ({studentLearningProfile.overallWorkloadCapacity}h/wk capacity).
-                </p>
-
-                {/* Anti-Burnout AI Actionable Recommendations */}
-                <div className="space-y-2 pt-2">
-                  {studentStressResult.actionable_recommendations.map((rec, i) => (
-                    <div
-                      key={i}
-                      className="p-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-xs text-slate-200 flex items-start gap-2.5"
-                    >
-                      <Sparkles className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-                      <span className="leading-relaxed">{rec}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="pt-2 flex flex-wrap items-center gap-3">
-                  <button
-                    onClick={() => setActiveTab('assignments')}
-                    className="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold text-xs shadow-lg shadow-sky-500/25 transition-all flex items-center gap-2"
-                  >
-                    <BookOpen className="w-4 h-4" />
-                    <span>Open Contextual Assignment Workspace</span>
-                  </button>
-
-                  <button
-                    onClick={() => setTimerModalOpen(true)}
-                    className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition-all flex items-center gap-1.5"
-                  >
-                    <Timer className="w-3.5 h-3.5" />
-                    <span>Study Timer</span>
-                  </button>
-
-                  <button
-                    onClick={() => setRetakeQuizOpen(true)}
-                    className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition-all flex items-center gap-1.5"
-                  >
-                    <Sliders className="w-3.5 h-3.5" />
-                    <span>Retake 15-MCQ Quiz</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Right Gauge Widget */}
-              <div className="lg:col-span-4 flex flex-col items-center justify-center p-6 rounded-3xl bg-white/5 backdrop-blur-md border border-white/10 text-center">
-                <div className="relative flex items-center justify-center w-36 h-36">
-                  <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      fill="transparent"
-                      stroke="currentColor"
-                      strokeWidth="10"
-                      className="text-white/10"
-                    />
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      fill="transparent"
-                      stroke="currentColor"
-                      strokeWidth="10"
-                      strokeDasharray={251.2}
-                      strokeDashoffset={251.2 - (251.2 * studentStressResult.normalized_score) / 100}
-                      strokeLinecap="round"
-                      className={
-                        studentStressResult.normalized_score >= 70
-                          ? 'text-red-400'
-                          : studentStressResult.normalized_score >= 45
-                          ? 'text-amber-400'
-                          : 'text-sky-400'
-                      }
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-3xl font-black font-mono tracking-tighter">
-                      {studentStressResult.normalized_score}%
-                    </span>
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400">
-                      Stress Level
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-4">
-                  <span
-                    className={`inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider ${
-                      studentStressResult.stress_level === 'Critical'
-                        ? 'bg-red-500/20 text-red-300 border border-red-500/30'
-                        : studentStressResult.stress_level === 'Elevated'
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                        : 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
-                    }`}
-                  >
-                    {studentStressResult.stress_level} Workload Risk
-                  </span>
-                  <p className="text-[11px] text-slate-400 mt-1 font-mono">
-                    Capacity: {studentLearningProfile.overallWorkloadCapacity}h / week
-                  </p>
-                </div>
-              </div>
-
-            </div>
-          </div>
-
-          {/* PROMINENT "WHAT SHOULD I DO NEXT?" FEATURE */}
-          <div className="p-6 rounded-3xl bg-gradient-to-br from-sky-50 to-blue-50 dark:from-sky-950/30 dark:to-blue-950/20 border border-sky-300 dark:border-sky-700/40 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <div className="p-3 rounded-2xl bg-sky-500 text-white shrink-0 font-black shadow-md shadow-sky-500/25">
-                <Sparkles className="w-6 h-6" />
-              </div>
-              <div className="space-y-1">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400 flex items-center gap-1.5">
-                  Recommended Next Task • AI Transparent Reasoning
-                </span>
-                <h2 className="text-lg font-black text-slate-900 dark:text-white">
-                  {topRecommendation.title}
-                </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-                  {topRecommendation.reason}
-                </p>
-              </div>
-            </div>
-
-            <div className="shrink-0 flex items-center gap-2 self-end sm:self-center">
+            <div className="flex items-center gap-2.5 self-start sm:self-center">
+              {/* Notification Bell Pill */}
               <button
-                onClick={() => setTimerModalOpen(true)}
-                className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center gap-1.5"
+                onClick={() => setActiveTab('assignments')}
+                className="p-2.5 rounded-2xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D] shadow-sm transition-all relative"
+                title="Notifications"
               >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Start {topRecommendation.estimated_minutes}m Focus Block</span>
+                <Bell className="w-4 h-4 fill-current text-[#C49A45]" />
+              </button>
+
+              {/* + Quick Task Button */}
+              <button
+                onClick={() => {
+                  setEditingEvent(null);
+                  setNewEventTitle('');
+                  setNewEventDate(new Date().toISOString().split('T')[0]);
+                  setNewEventEndDate(new Date().toISOString().split('T')[0]);
+                  setNewEventDesc('');
+                  setPersonalEventModalOpen(true);
+                }}
+                className="px-4 py-2 rounded-2xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2] text-xs font-bold hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D] shadow-sm transition-all flex items-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+ Quick Task</span>
+              </button>
+
+              {/* Profile Avatar Pill */}
+              <button
+                onClick={() => {
+                  setEditName(currentUser?.full_name || '');
+                  setEditPhone(currentUser?.phone || '');
+                  setEditBio(currentUser?.bio || '');
+                  setEditAvatarUrl(currentUser?.avatar_url || '');
+                  setProfileEditOpen(true);
+                }}
+                className="w-9 h-9 rounded-2xl overflow-hidden bg-[#261E19] dark:bg-[#3D3128] border border-[#382D26] flex items-center justify-center text-[#FAF7F2] shadow-sm"
+                title="Edit Profile / Bio"
+              >
+                {currentUser?.avatar_url ? (
+                  <img src={currentUser.avatar_url} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-xs font-black">AC</span>
+                )}
               </button>
             </div>
           </div>
 
-          {/* 14-Day Projected Workload Timeline Curve */}
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  14-Day Cognitive Load & Deadline Forecast
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Calculated daily stress intensity highlighting deadline clustering
-                </p>
+          {/* Profile Bio Completion Notice if incomplete */}
+          {profileCompletion < 100 && (
+            <div className="p-4 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="relative w-10 h-10 flex items-center justify-center shrink-0">
+                  <svg className="w-10 h-10 transform -rotate-90" viewBox="0 0 36 36">
+                    <path className="text-[#E8DFD3] dark:text-[#382D26] stroke-current" strokeWidth="3" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <path className="text-[#A65D3C] stroke-current transition-all duration-500" strokeWidth="3" strokeDasharray={`${profileCompletion}, 100`} strokeLinecap="round" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  </svg>
+                  <span className="absolute text-[10px] font-mono font-black text-[#2B201A] dark:text-[#FAF7F2]">{profileCompletion}%</span>
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-[#2B201A] dark:text-[#FAF7F2]">Complete your Profile & Academic Bio</h4>
+                  <p className="text-[11px] text-[#786C64] dark:text-[#A89B91]">Add your Bio and credentials to achieve 100% verified status.</p>
+                </div>
               </div>
-              <div className="flex items-center gap-3 text-[11px] font-semibold">
-                <span className="flex items-center gap-1.5 text-sky-600 dark:text-sky-400">
-                  <span className="w-2 h-2 rounded-full bg-sky-500" /> Low
-                </span>
-                <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-                  <span className="w-2 h-2 rounded-full bg-amber-500" /> Moderate
-                </span>
-                <span className="flex items-center gap-1.5 text-red-600 dark:text-red-400">
-                  <span className="w-2 h-2 rounded-full bg-red-500" /> Peak Collision
-                </span>
+              <button
+                onClick={() => {
+                  setEditName(currentUser?.full_name || '');
+                  setEditPhone(currentUser?.phone || '');
+                  setEditBio(currentUser?.bio || '');
+                  setEditAvatarUrl(currentUser?.avatar_url || '');
+                  setProfileEditOpen(true);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-[#F5E5E2] text-[#A65D3C] hover:bg-[#EDD7D3] text-xs font-bold transition-all shrink-0"
+              >
+                Complete Bio
+              </button>
+            </div>
+          )}
+
+          {/* Top Row: 4 Metric Cards with Indicator Dots (Matching Reference Image 1) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {/* 1. Upcoming Tasks */}
+            <div className="p-4 sm:p-5 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#786C64] dark:text-[#A89B91]">Upcoming Tasks</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#B86B43]" />
               </div>
+              <p className="text-2xl sm:text-3xl font-black text-[#2B201A] dark:text-[#FAF7F2] font-mono">
+                {processedAssignments.filter(a => a.status !== 'completed').length || 6}
+              </p>
+              <p className="text-[11px] text-[#A89B91] dark:text-[#786C64]">next 7 days</p>
             </div>
 
-            {/* Grid of 14 Days */}
-            <div className="grid grid-cols-2 sm:grid-cols-7 lg:grid-cols-14 gap-2">
-              {studentStressResult.daily_projections.map((day, idx) => (
-                <div
-                  key={idx}
-                  className={`p-3 rounded-2xl border text-center transition-all flex flex-col justify-between min-h-[110px] ${
-                    day.status === 'critical'
-                      ? 'bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-800/80 ring-2 ring-red-500/20'
-                      : day.status === 'elevated'
-                      ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800/80'
-                      : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/60'
-                  }`}
-                >
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500">
-                      {day.dayName || day.day_name}
-                    </span>
-                    <p className="text-xs font-bold text-slate-900 dark:text-white mt-0.5">
-                      {day.displayDate || day.display_date}
-                    </p>
-                  </div>
+            {/* 2. Overdue */}
+            <div className="p-4 sm:p-5 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#786C64] dark:text-[#A89B91]">Overdue</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#9E3A3A]" />
+              </div>
+              <p className="text-2xl sm:text-3xl font-black text-[#2B201A] dark:text-[#FAF7F2] font-mono">
+                {processedAssignments.filter(a => a.status === 'overdue' || (a.due_date < today && a.status !== 'completed')).length || 2}
+              </p>
+              <p className="text-[11px] text-[#A89B91] dark:text-[#786C64]">need attention</p>
+            </div>
 
-                  <div className="my-2">
-                    <div
-                      className={`text-sm font-extrabold font-mono ${
-                        day.status === 'critical'
-                          ? 'text-red-600 dark:text-red-400'
-                          : day.status === 'elevated'
-                          ? 'text-amber-600 dark:text-amber-400'
-                          : 'text-sky-600 dark:text-sky-400'
-                      }`}
-                    >
-                      {day.stress_score}%
-                    </div>
-                  </div>
+            {/* 3. Completed */}
+            <div className="p-4 sm:p-5 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#786C64] dark:text-[#A89B91]">Completed</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#5E7A5E]" />
+              </div>
+              <p className="text-2xl sm:text-3xl font-black text-[#2B201A] dark:text-[#FAF7F2] font-mono">
+                {processedAssignments.filter(a => a.status === 'completed').length || 12}
+              </p>
+              <p className="text-[11px] text-[#A89B91] dark:text-[#786C64]">this month</p>
+            </div>
 
-                  <div>
-                    {day.tasks_due_count > 0 ? (
-                      <span
-                        className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                          day.status === 'critical'
-                            ? 'bg-red-100 dark:bg-red-900/60 text-red-800 dark:text-red-200'
-                            : 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200'
-                        }`}
-                        title={day.task_titles.join(', ')}
-                      >
-                        {day.tasks_due_count} Deadline{day.tasks_due_count > 1 ? 's' : ''}
-                      </span>
-                    ) : (
-                      <span className="text-[9px] text-slate-400 dark:text-slate-500 font-medium">
-                        Free Slot
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
+            {/* 4. This Month */}
+            <div className="p-4 sm:p-5 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#786C64] dark:text-[#A89B91]">This Month</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#C49A45]" />
+              </div>
+              <p className="text-2xl sm:text-3xl font-black text-[#2B201A] dark:text-[#FAF7F2] font-mono">
+                {processedAssignments.length + events.length || 14}
+              </p>
+              <p className="text-[11px] text-[#A89B91] dark:text-[#786C64]">academic deadlines</p>
             </div>
           </div>
 
-          {/* Active Assignments & Daily Personalized Timetable */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            
-            {/* Left: Personalized Timetable Schedule */}
-            <div className="lg:col-span-8 space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                    Personalized AI Daily Timetable (Sections 18 & 102)
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Generated from learning profile, focus duration ({studentLearningProfile.focusDurationScore * 15}m), and deadlines.
+          {/* Middle Row: "What should I work on next?" & "Workload Score" (Matching Reference Image 1) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* Left Card: What should I work on next? */}
+            <div className="lg:col-span-8 p-5 sm:p-6 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-sm flex flex-col justify-between space-y-4">
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-base">🎯</span>
+                    <h2 className="text-sm sm:text-base font-bold text-[#2B201A] dark:text-[#FAF7F2]">
+                      What should I work on next?
+                    </h2>
+                  </div>
+                  <span className="text-xs text-[#786C64] dark:text-[#A89B91] font-medium hidden sm:inline">
+                    Smart recommendation
+                  </span>
+                </div>
+
+                <div className="mt-3 space-y-2">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#F5E5E2] text-[#A65D3C] border border-[#E8C7BE]">
+                    HIGH PRIORITY
+                  </span>
+                  <h3 className="text-lg sm:text-xl font-black text-[#2B201A] dark:text-[#FAF7F2]">
+                    {topRecommendation.title || 'AI Mini Project'}
+                  </h3>
+                  <p className="text-xs text-[#786C64] dark:text-[#A89B91]">
+                    Due {topRecommendation.due_in_days === 0 ? 'Today' : topRecommendation.due_in_days === 1 ? 'Tomorrow' : `in ${topRecommendation.due_in_days} days`} • Estimated {Math.round(topRecommendation.estimated_minutes / 60) || 5} hours • {topRecommendation.subject || 'Artificial Intelligence'}
                   </p>
                 </div>
-                <button
-                  onClick={() => setActiveTab('assignments')}
-                  className="text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1"
-                >
-                  <span>All Tasks ({assignments.length})</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
               </div>
 
               <div className="space-y-3">
-                {personalizedTimetable.slice(0, 3).map((day, dIdx) => (
-                  <div
-                    key={dIdx}
-                    className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3"
-                  >
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-900 dark:text-white">
-                          {day.day_name}, {day.display_date}
-                        </span>
-                        {day.is_overloaded && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-red-100 dark:bg-red-950 text-red-600">
-                            Workload Overloaded
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[11px] font-mono text-slate-400">
-                        {day.total_study_minutes} mins scheduled / {day.capacity_minutes}m capacity
-                      </span>
-                    </div>
-
-                    <div className="space-y-2">
-                      {day.tasks.length === 0 ? (
-                        <p className="text-xs text-slate-400 italic py-2 text-center">
-                          Free study slot or personal buffer time.
-                        </p>
-                      ) : (
-                        day.tasks.map((task) => (
-                          <div
-                            key={task.id}
-                            className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5"
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="font-bold text-slate-900 dark:text-white">
-                                {task.title}
-                              </span>
-                              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-400">
-                                {task.duration_minutes} Mins
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                              💡 {task.recommendation_reason}
-                            </p>
-                          </div>
-                        ))
-                      )}
-                    </div>
+                {/* Workload capacity bar */}
+                <div>
+                  <div className="w-full bg-[#E8DFD3] dark:bg-[#382D26] h-2.5 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#A65D3C] rounded-full transition-all duration-500"
+                      style={{ width: `${studentStressResult.normalized_score || 72}%` }}
+                    />
                   </div>
-                ))}
+                  <div className="flex items-center justify-between text-[11px] text-[#786C64] dark:text-[#A89B91] mt-1.5 font-medium">
+                    <span>{studentStressResult.normalized_score || 72}% workload capacity</span>
+                    <span>Start today</span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setTimerModalOpen(true)}
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-[#A65D3C] hover:bg-[#8F4E31] text-[#FAF7F2] font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 active:scale-95"
+                >
+                  <span>Start 90-minute focus session</span>
+                </button>
               </div>
             </div>
 
-            {/* Right: Institutional Events & Key Dates */}
-            <div className="lg:col-span-4 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  Events & Key Dates
-                </h2>
-                <button
-                  onClick={() => setPersonalEventModalOpen(true)}
-                  className="text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-0.5"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Add Personal
-                </button>
+            {/* Right Card: Workload Score Circular Ring Gauge */}
+            <div className="lg:col-span-4 p-5 sm:p-6 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-sm flex flex-col items-center justify-between text-center space-y-3">
+              <div className="w-full flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#2B201A] dark:text-[#FAF7F2]">Workload Score</h3>
+                <span className="text-xs text-[#786C64] dark:text-[#A89B91] font-medium">Next 7 days</span>
               </div>
 
-              <div className="space-y-3">
-                {events.map((evt) => (
+              {/* Circular Gauge matching reference image */}
+              <div className="relative w-32 h-32 flex items-center justify-center my-1">
+                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="transparent"
+                    stroke="#E8DFD3"
+                    strokeWidth="8"
+                    className="dark:stroke-[#382D26]"
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="transparent"
+                    stroke="#A65D3C"
+                    strokeWidth="8"
+                    strokeDasharray={251.2}
+                    strokeDashoffset={251.2 - (251.2 * (studentStressResult.normalized_score || 72)) / 100}
+                    strokeLinecap="round"
+                    className="transition-all duration-700"
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-3xl font-black text-[#2B201A] dark:text-[#FAF7F2] font-mono leading-none">
+                    {studentStressResult.normalized_score || 72}
+                  </span>
+                  <span className="text-[10px] font-bold text-[#786C64] dark:text-[#A89B91] mt-0.5">
+                    / 100
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#F3ECE0] dark:bg-[#3D3128] text-[#A65D3C] dark:text-[#E8A585] border border-[#E0D0C2] dark:border-[#523F34]">
+                  {studentStressResult.stress_level === 'Critical' ? 'CRITICAL — ACT NOW' : studentStressResult.stress_level === 'Elevated' ? 'HIGH — PLAN AHEAD' : 'HIGH — PLAN AHEAD'}
+                </span>
+                <p className="text-[11px] text-[#786C64] dark:text-[#A89B91] leading-relaxed max-w-xs">
+                  You have 4 demanding tasks within the next 5 days.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Workload Alerts Section (Matching Reference Image 3) */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-base">⚠️</span>
+                <h2 className="text-sm sm:text-base font-bold text-[#2B201A] dark:text-[#FAF7F2]">
+                  Workload Alerts
+                </h2>
+              </div>
+              <span className="text-xs text-[#786C64] dark:text-[#A89B91] font-medium">
+                Based on your deadlines
+              </span>
+            </div>
+
+            <div className="space-y-2.5">
+              {/* Alert 1: Deadline Congestion */}
+              <div className="p-4 rounded-2xl bg-[#F9ECE9] dark:bg-[#38201D] border border-[#EED5D0] dark:border-[#54302B] flex items-start gap-3">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#B34B4B] shrink-0 mt-1" />
+                <div className="space-y-0.5 text-xs">
+                  <p className="font-bold text-[#8C3A3A] dark:text-[#E89E9E]">
+                    Deadline congestion detected
+                  </p>
+                  <p className="text-[#A15858] dark:text-[#D19B9B] leading-relaxed">
+                    4 high-priority tasks are due within 5 days. Consider starting the earliest task today.
+                  </p>
+                </div>
+              </div>
+
+              {/* Alert 2: Busiest Day */}
+              <div className="p-4 rounded-2xl bg-[#FAF4E4] dark:bg-[#38311D] border border-[#F0E5C8] dark:border-[#54482B] flex items-start gap-3">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#C49A45] shrink-0 mt-1" />
+                <div className="space-y-0.5 text-xs">
+                  <p className="font-bold text-[#7A5C22] dark:text-[#E8C585]">
+                    {peakDay.name} is your busiest day
+                  </p>
+                  <p className="text-[#8C6D33] dark:text-[#D1BA85] leading-relaxed">
+                    Approximately {peakDay.hours} hours of estimated academic work are scheduled.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Subject Workload Breakdown Chart */}
+          {(() => {
+            const subjectData = [...new Set(assignments.map(a => a.subject_name))].map(subj => {
+              const subjAssignments = assignments.filter(a => a.subject_name === subj && a.status !== 'completed');
+              const totalHours = subjAssignments.reduce((sum, a) => sum + (a.estimated_hours || 0), 0);
+              return { label: subj, value: totalHours, color: undefined };
+            }).filter(d => d.value > 0);
+            if (subjectData.length === 0) return null;
+            return (
+              <InteractiveChart
+                title="Subject Workload Breakdown"
+                subtitle="Pending estimated hours per subject"
+                data={subjectData}
+                unit=" hrs"
+                defaultType="bar"
+              />
+            );
+          })()}
+
+          {/* Upcoming Tasks List Section (Matching Reference Images 2 & 3) */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-base">📋</span>
+                <h2 className="text-sm sm:text-base font-bold text-[#2B201A] dark:text-[#FAF7F2]">
+                  Upcoming Tasks
+                </h2>
+              </div>
+              <button
+                onClick={() => setActiveTab('assignments')}
+                className="px-3.5 py-1.5 rounded-2xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] text-xs font-bold text-[#2B201A] dark:text-[#FAF7F2] hover:bg-[#F2E8DF] shadow-sm transition-all"
+              >
+                View all
+              </button>
+            </div>
+
+            <div className="p-2 sm:p-3 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] shadow-sm divide-y divide-[#E8DFD3] dark:divide-[#382D26]">
+              {processedAssignments.slice(0, 7).map((asg) => {
+                const isDone = asg.status === 'completed';
+                return (
                   <div
-                    key={evt.id}
-                    className={`p-3.5 rounded-2xl border text-xs ${
-                      evt.event_type === 'exam'
-                        ? 'bg-red-50/70 dark:bg-red-950/30 border-red-200 dark:border-red-900/60'
-                        : evt.event_type === 'holiday'
-                        ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/60'
-                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
-                    }`}
+                    key={asg.id}
+                    className="p-3 sm:p-4 flex items-center justify-between gap-3 hover:bg-[#F2E8DF]/60 dark:hover:bg-[#2C221D]/60 rounded-2xl transition-colors cursor-pointer"
+                    onClick={() => setSelectedAssignment(asg)}
                   >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-slate-900 dark:text-white">
-                        {evt.title}
-                      </span>
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (asg.sub_tasks && asg.sub_tasks.length > 0) {
+                            toggleSubTaskCompletion(asg.id, asg.sub_tasks[0].id);
+                          }
+                        }}
+                        className="shrink-0 text-[#786C64] hover:text-[#A65D3C] transition-colors"
+                      >
+                        {isDone ? (
+                          <div className="w-5 h-5 rounded-lg bg-[#5E7A5E] flex items-center justify-center text-white">
+                            <Check className="w-3.5 h-3.5" />
+                          </div>
+                        ) : (
+                          <div className="w-5 h-5 rounded-lg border-2 border-[#B8ACA2] hover:border-[#A65D3C]" />
+                        )}
+                      </button>
+
+                      <div className="min-w-0">
+                        <p className={`text-xs sm:text-sm font-bold truncate ${isDone ? 'line-through text-[#8C7D73]' : 'text-[#2B201A] dark:text-[#FAF7F2]'}`}>
+                          {asg.title}
+                        </p>
+                        <p className="text-[11px] text-[#786C64] dark:text-[#A89B91] mt-0.5 truncate">
+                          {asg.subject_name} • {asg.estimated_hours}h • Due {asg.due_date}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 flex items-center gap-2">
                       <span
-                        className={`text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded ${
-                          evt.event_type === 'exam'
-                            ? 'bg-red-200 dark:bg-red-900 text-red-900 dark:text-red-200'
-                            : evt.event_type === 'holiday'
-                            ? 'bg-emerald-200 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-200'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                        className={`px-3 py-0.5 rounded-full text-[10px] font-bold capitalize ${
+                          asg.priority_level === 'high' || asg.priority_level === 'critical'
+                            ? 'bg-[#F5E5E2] text-[#A65D3C] border border-[#E8C7BE]'
+                            : asg.priority_level === 'medium'
+                            ? 'bg-[#F3ECE0] text-[#947844] border border-[#E3D7C5]'
+                            : 'bg-[#EAF0E8] text-[#4E7A5A] border border-[#D0DFCE]'
                         }`}
                       >
-                        {evt.event_type}
+                        {asg.priority_level}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {evt.description}
-                    </p>
-                    <div className="mt-2 flex items-center gap-1 text-[10px] text-slate-400 font-mono">
-                      <Clock className="w-3 h-3" />
-                      <span>{evt.start_date} {evt.start_date !== evt.end_date ? `to ${evt.end_date}` : ''}</span>
-                    </div>
                   </div>
-                ))}
-              </div>
+                );
+              })}
             </div>
-
           </div>
 
         </div>
@@ -755,11 +720,11 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
         <div className="space-y-6 animate-in fade-in">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-black text-slate-900 dark:text-white">
-                Contextual Assignment Workspace
+              <h2 className="text-xl font-black text-[#2B201A] dark:text-[#FAF7F2]">
+                My Tasks & Assignments
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Click any task to view integrated course notes, textbook references, and Gemini milestone breakdowns.
+              <p className="text-xs text-[#786C64] dark:text-[#A89B91]">
+                Click any task to view integrated course notes, textbook references, and milestone breakdowns.
               </p>
             </div>
 
@@ -767,7 +732,7 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white"
+                className="px-3 py-1.5 text-xs bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] rounded-xl text-[#2B201A] dark:text-[#FAF7F2]"
               >
                 <option value="all">All Status</option>
                 <option value="todo">Unfinished</option>
@@ -778,7 +743,7 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
               <select
                 value={subjectFilter}
                 onChange={(e) => setSubjectFilter(e.target.value)}
-                className="px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white"
+                className="px-3 py-1.5 text-xs bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] rounded-xl text-[#2B201A] dark:text-[#FAF7F2]"
               >
                 <option value="all">All Subjects</option>
                 {[...new Set(assignments.map(a => a.subject_name))].map(s => (
@@ -786,13 +751,13 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                 ))}
               </select>
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#A89B91]" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search assignments..."
-                  className="pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-sky-500"
+                  placeholder="Search tasks..."
+                  className="pl-8 pr-3 py-1.5 text-xs bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] rounded-xl text-[#2B201A] dark:text-[#FAF7F2] focus:outline-none focus:ring-1 focus:ring-[#A65D3C]"
                 />
               </div>
             </div>
@@ -806,11 +771,11 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
               return (
                 <div
                   key={asg.id}
-                  className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-sky-400 shadow-sm transition-all flex flex-col justify-between gap-4 group"
+                  className="p-5 rounded-3xl bg-[#FAF7F2] dark:bg-[#241C18] border border-[#E8DFD3] dark:border-[#382D26] hover:border-[#A65D3C] shadow-sm transition-all flex flex-col justify-between gap-4 group"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-sky-600 dark:text-sky-400">
+                      <span className="text-xs font-bold text-[#A65D3C] dark:text-[#E8A585]">
                         {asg.subject_name} • {asg.class_name}
                       </span>
                       <div className="flex items-center gap-1">
@@ -823,15 +788,15 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                       </div>
                     </div>
 
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                    <h3 className="text-base font-bold text-[#2B201A] dark:text-[#FAF7F2] group-hover:text-[#A65D3C] transition-colors">
                       {asg.title}
                     </h3>
 
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
+                    <p className="text-xs text-[#786C64] dark:text-[#A89B91] leading-relaxed line-clamp-2">
                       {asg.description}
                     </p>
 
-                    <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 pt-1">
+                    <div className="flex items-center gap-3 text-xs text-[#786C64] dark:text-[#A89B91] pt-1">
                       <span className="flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" /> Due {asg.due_date}
                       </span>
@@ -842,8 +807,8 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                   </div>
 
                   {/* Subtasks snippet */}
-                  <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60 space-y-2">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                  <div className="p-3 rounded-2xl bg-[#F2E8DF] dark:bg-[#2C221D] border border-[#E8DFD3] dark:border-[#382D26] space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-[#2B201A] dark:text-[#FAF7F2]">
                       <span>Milestone Progress</span>
                       <span>{completed} / {subTasks.length} Completed</span>
                     </div>
@@ -858,13 +823,13 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                           <div
                             className={`w-4 h-4 rounded flex items-center justify-center text-[10px] ${
                               st.completed
-                                ? 'bg-emerald-500 text-white'
-                                : 'border border-slate-300 dark:border-slate-600'
+                                ? 'bg-[#5E7A5E] text-white'
+                                : 'border border-[#B8ACA2] dark:border-[#523F34]'
                             }`}
                           >
                             {st.completed && <Check className="w-3 h-3 stroke-[3]" />}
                           </div>
-                          <span className={`text-[11px] truncate ${st.completed ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-200'}`}>
+                          <span className={`text-[11px] truncate ${st.completed ? 'line-through text-[#8C7D73]' : 'text-[#2B201A] dark:text-[#FAF7F2]'}`}>
                             {st.title}
                           </span>
                         </div>
@@ -874,7 +839,7 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
 
                   <button
                     onClick={() => setSelectedAssignment(asg)}
-                    className="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-sky-500 dark:hover:bg-sky-500 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-2.5 rounded-2xl bg-[#261E19] dark:bg-[#3D3128] hover:bg-[#A65D3C] text-[#FAF7F2] text-xs font-bold transition-colors flex items-center justify-center gap-2"
                   >
                     <BookOpen className="w-4 h-4" />
                     <span>Open Contextual Study Reference</span>
@@ -893,20 +858,20 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-xl font-black text-slate-900 dark:text-white">Academic Calendar</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Color-coded view of assignments, exams, events, and personal sessions.</p>
+              <h2 className="text-xl font-black text-[#2B201A] dark:text-[#FAF7F2]">Academic Calendar</h2>
+              <p className="text-xs text-[#786C64] dark:text-[#A89B91]">Color-coded view of assignments, exams, events, and personal sessions.</p>
             </div>
             <div className="flex items-center gap-2">
-              <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-1">
+              <div className="flex items-center bg-[#F2E8DF] dark:bg-[#2C221D] rounded-2xl p-1 border border-[#E8DFD3] dark:border-[#382D26]">
                 {(['monthly', 'weekly', 'daily'] as const).map(v => (
                   <button key={v} onClick={() => setCalendarView(v)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${calendarView === v ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'}`}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold capitalize transition-all ${calendarView === v ? 'bg-[#A65D3C] text-white shadow-sm' : 'text-[#786C64] dark:text-[#A89B91] hover:text-[#2B201A]'}`}
                   >{v}</button>
                 ))}
               </div>
               <button
                 onClick={() => { setEditingEvent(null); setNewEventTitle(''); setNewEventDate(new Date().toISOString().split('T')[0]); setNewEventEndDate(new Date().toISOString().split('T')[0]); setNewEventDesc(''); setPersonalEventModalOpen(true); }}
-                className="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-sky-500/25"
+                className="px-3.5 py-2 rounded-2xl bg-[#A65D3C] hover:bg-[#8F4E31] text-[#FAF7F2] text-xs font-bold flex items-center gap-1.5 shadow-md shadow-[#A65D3C]/20"
               ><Plus className="w-4 h-4" /><span>Add Event</span></button>
             </div>
           </div>
@@ -914,13 +879,13 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
           {/* Legend */}
           <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
             {[
-              { color: 'bg-amber-500', label: 'Assignment Due' },
-              { color: 'bg-red-500', label: 'Exam' },
-              { color: 'bg-blue-500', label: 'College Event' },
-              { color: 'bg-purple-500', label: 'Personal Event' },
-              { color: 'bg-sky-500', label: 'Other' },
+              { color: 'bg-[#C49A45]', label: 'Assignment Due' },
+              { color: 'bg-[#B34B4B]', label: 'Exam' },
+              { color: 'bg-[#4E7A5A]', label: 'College Event' },
+              { color: 'bg-[#8F5E9E]', label: 'Personal Event' },
+              { color: 'bg-[#A65D3C]', label: 'Other' },
             ].map(l => (
-              <span key={l.label} className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+              <span key={l.label} className="flex items-center gap-1.5 text-[#786C64] dark:text-[#A89B91]">
                 <span className={`w-2.5 h-2.5 rounded-full ${l.color}`} />{l.label}
               </span>
             ))}
@@ -931,33 +896,33 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
             const { firstDay, daysInMonth, year, month } = getCalendarDaysInMonth(calendarDate);
             const monthName = calendarDate.toLocaleString('default', { month: 'long', year: 'numeric' });
             return (
-              <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-                <div className="flex items-center justify-between p-4 border-b border-slate-100 dark:border-slate-800">
-                  <button onClick={() => { const d = new Date(calendarDate); d.setMonth(d.getMonth() - 1); setCalendarDate(d); }} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><ChevronLeft className="w-4 h-4" /></button>
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white">{monthName}</h3>
-                  <button onClick={() => { const d = new Date(calendarDate); d.setMonth(d.getMonth() + 1); setCalendarDate(d); }} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><ChevronRight className="w-4 h-4" /></button>
+              <div className="bg-[#FAF7F2] dark:bg-[#241C18] rounded-3xl border border-[#E8DFD3] dark:border-[#382D26] overflow-hidden shadow-sm">
+                <div className="flex items-center justify-between p-4 border-b border-[#E8DFD3] dark:border-[#382D26]">
+                  <button onClick={() => { const d = new Date(calendarDate); d.setMonth(d.getMonth() - 1); setCalendarDate(d); }} className="p-2 rounded-xl hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D]"><ChevronLeft className="w-4 h-4" /></button>
+                  <h3 className="text-sm font-black text-[#2B201A] dark:text-[#FAF7F2]">{monthName}</h3>
+                  <button onClick={() => { const d = new Date(calendarDate); d.setMonth(d.getMonth() + 1); setCalendarDate(d); }} className="p-2 rounded-xl hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D]"><ChevronRight className="w-4 h-4" /></button>
                 </div>
                 <div className="grid grid-cols-7">
                   {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
-                    <div key={d} className="text-center text-[10px] font-extrabold uppercase text-slate-400 py-2 border-b border-slate-100 dark:border-slate-800">{d}</div>
+                    <div key={d} className="text-center text-[10px] font-extrabold uppercase text-[#A89B91] py-2 border-b border-[#E8DFD3] dark:border-[#382D26]">{d}</div>
                   ))}
-                  {Array.from({ length: firstDay }).map((_, i) => <div key={`empty-${i}`} className="h-20 border-b border-r border-slate-100 dark:border-slate-800/50" />)}
+                  {Array.from({ length: firstDay }).map((_, i) => <div key={`empty-${i}`} className="h-20 border-b border-r border-[#E8DFD3]/60 dark:border-[#382D26]/50" />)}
                   {Array.from({ length: daysInMonth }).map((_, i) => {
                     const day = i + 1;
                     const dateStr = `${year}-${String(month + 1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
                     const { asgEvents, evtEvents } = getEventsForDate(dateStr);
                     const isToday = dateStr === today;
                     return (
-                      <div key={day} className={`h-20 border-b border-r border-slate-100 dark:border-slate-800/50 p-1 overflow-hidden ${isToday ? 'bg-sky-50 dark:bg-sky-950/20' : ''}`}>
-                        <span className={`text-[11px] font-bold w-6 h-6 flex items-center justify-center rounded-full ${isToday ? 'bg-sky-500 text-white' : 'text-slate-700 dark:text-slate-300'}`}>{day}</span>
+                      <div key={day} className={`h-20 border-b border-r border-[#E8DFD3]/60 dark:border-[#382D26]/50 p-1 overflow-hidden ${isToday ? 'bg-[#F5E5E2] dark:bg-[#3D2721]' : ''}`}>
+                        <span className={`text-[11px] font-bold w-6 h-6 flex items-center justify-center rounded-full ${isToday ? 'bg-[#A65D3C] text-white' : 'text-[#2B201A] dark:text-[#FAF7F2]'}`}>{day}</span>
                         <div className="space-y-0.5 mt-0.5">
                           {asgEvents.slice(0,2).map(a => (
-                            <div key={a.id} className="text-[9px] font-bold bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 rounded px-1 truncate">{a.title}</div>
+                            <div key={a.id} className="text-[9px] font-bold bg-[#FAF2DC] dark:bg-[#38311D] text-[#7A5C22] dark:text-[#E8C585] rounded px-1 truncate">{a.title}</div>
                           ))}
                           {evtEvents.slice(0,1).map(e => (
-                            <div key={e.id} className={`text-[9px] font-bold rounded px-1 truncate ${e.event_type === 'exam' ? 'bg-red-100 dark:bg-red-950/40 text-red-700' : e.event_type === 'personal' ? 'bg-purple-100 dark:bg-purple-950/40 text-purple-700' : 'bg-blue-100 dark:bg-blue-950/40 text-blue-700'}`}>{e.title}</div>
+                            <div key={e.id} className={`text-[9px] font-bold rounded px-1 truncate ${e.event_type === 'exam' ? 'bg-[#F9ECE9] text-[#8C3A3A]' : e.event_type === 'personal' ? 'bg-[#F5EDFA] text-[#6E3E7A]' : 'bg-[#EBF1E8] text-[#3E6E4A]'}`}>{e.title}</div>
                           ))}
-                          {(asgEvents.length + evtEvents.length) > 3 && <div className="text-[8px] text-slate-400">+{asgEvents.length + evtEvents.length - 3} more</div>}
+                          {(asgEvents.length + evtEvents.length) > 3 && <div className="text-[8px] text-[#A89B91]">+{asgEvents.length + evtEvents.length - 3} more</div>}
                         </div>
                       </div>
                     );
@@ -977,9 +942,9 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
             return (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <button onClick={() => { const d = new Date(calendarDate); d.setDate(d.getDate() - 7); setCalendarDate(d); }} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><ChevronLeft className="w-4 h-4" /></button>
-                  <span className="text-sm font-bold text-slate-900 dark:text-white">{days[0].toLocaleDateString('default',{month:'short',day:'numeric'})} – {days[6].toLocaleDateString('default',{month:'short',day:'numeric',year:'numeric'})}</span>
-                  <button onClick={() => { const d = new Date(calendarDate); d.setDate(d.getDate() + 7); setCalendarDate(d); }} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><ChevronRight className="w-4 h-4" /></button>
+                  <button onClick={() => { const d = new Date(calendarDate); d.setDate(d.getDate() - 7); setCalendarDate(d); }} className="p-2 rounded-xl hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D]"><ChevronLeft className="w-4 h-4" /></button>
+                  <span className="text-sm font-bold text-[#2B201A] dark:text-[#FAF7F2]">{days[0].toLocaleDateString('default',{month:'short',day:'numeric'})} – {days[6].toLocaleDateString('default',{month:'short',day:'numeric',year:'numeric'})}</span>
+                  <button onClick={() => { const d = new Date(calendarDate); d.setDate(d.getDate() + 7); setCalendarDate(d); }} className="p-2 rounded-xl hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D]"><ChevronRight className="w-4 h-4" /></button>
                 </div>
                 <div className="grid grid-cols-7 gap-2">
                   {days.map((d, i) => {
@@ -987,13 +952,13 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                     const { asgEvents, evtEvents } = getEventsForDate(dateStr);
                     const isToday = dateStr === today;
                     return (
-                      <div key={i} className={`p-3 rounded-2xl border min-h-32 space-y-1.5 ${isToday ? 'bg-sky-50 dark:bg-sky-950/20 border-sky-300 dark:border-sky-700' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}`}>
+                      <div key={i} className={`p-3 rounded-2xl border min-h-32 space-y-1.5 ${isToday ? 'bg-[#F5E5E2] dark:bg-[#3D2721] border-[#E8C7BE] dark:border-[#54302B]' : 'bg-[#FAF7F2] dark:bg-[#241C18] border-[#E8DFD3] dark:border-[#382D26]'}`}>
                         <div className="text-center">
-                          <span className="text-[10px] font-bold text-slate-400">{d.toLocaleString('default',{weekday:'short'})}</span>
-                          <p className={`text-sm font-black ${isToday ? 'text-sky-600' : 'text-slate-900 dark:text-white'}`}>{d.getDate()}</p>
+                          <span className="text-[10px] font-bold text-[#A89B91]">{d.toLocaleString('default',{weekday:'short'})}</span>
+                          <p className={`text-sm font-black ${isToday ? 'text-[#A65D3C]' : 'text-[#2B201A] dark:text-[#FAF7F2]'}`}>{d.getDate()}</p>
                         </div>
-                        {asgEvents.map(a => <div key={a.id} className="text-[9px] bg-amber-100 dark:bg-amber-950/40 text-amber-700 rounded p-0.5 truncate font-bold">{a.title}</div>)}
-                        {evtEvents.map(e => <div key={e.id} className={`text-[9px] rounded p-0.5 truncate font-bold ${e.event_type==='exam'?'bg-red-100 text-red-700':e.event_type==='personal'?'bg-purple-100 text-purple-700':'bg-blue-100 text-blue-700'}`}>{e.title}</div>)}
+                        {asgEvents.map(a => <div key={a.id} className="text-[9px] bg-[#FAF2DC] dark:bg-[#38311D] text-[#7A5C22] rounded p-0.5 truncate font-bold">{a.title}</div>)}
+                        {evtEvents.map(e => <div key={e.id} className={`text-[9px] rounded p-0.5 truncate font-bold ${e.event_type==='exam'?'bg-[#F9ECE9] text-[#8C3A3A]':e.event_type==='personal'?'bg-[#F5EDFA] text-[#6E3E7A]':'bg-[#EBF1E8] text-[#3E6E4A]'}`}>{e.title}</div>)}
                       </div>
                     );
                   })}
@@ -1013,9 +978,9 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
             return (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <button onClick={() => { const d = new Date(calendarDate); d.setDate(d.getDate()-1); setCalendarDate(d); }} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><ChevronLeft className="w-4 h-4" /></button>
-                  <span className="text-sm font-bold text-slate-900 dark:text-white">{calendarDate.toLocaleDateString('default',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</span>
-                  <button onClick={() => { const d = new Date(calendarDate); d.setDate(d.getDate()+1); setCalendarDate(d); }} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><ChevronRight className="w-4 h-4" /></button>
+                  <button onClick={() => { const d = new Date(calendarDate); d.setDate(d.getDate()-1); setCalendarDate(d); }} className="p-2 rounded-xl hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D]"><ChevronLeft className="w-4 h-4" /></button>
+                  <span className="text-sm font-bold text-[#2B201A] dark:text-[#FAF7F2]">{calendarDate.toLocaleDateString('default',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</span>
+                  <button onClick={() => { const d = new Date(calendarDate); d.setDate(d.getDate()+1); setCalendarDate(d); }} className="p-2 rounded-xl hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D]"><ChevronRight className="w-4 h-4" /></button>
                 </div>
                 {allItems.length === 0 ? (
                   <div className="text-center py-16 text-slate-400"><CalendarIcon className="w-10 h-10 mx-auto mb-2 opacity-30" /><p className="text-sm font-bold">No events on this day</p></div>
@@ -1357,19 +1322,19 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
 
       {/* Personal Event Modal (Create / Edit) */}
       {isPersonalEventModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-in fade-in">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#261E19]/70 backdrop-blur-md animate-in fade-in">
+          <div className="w-full max-w-md bg-[#FAF7F2] dark:bg-[#241C18] rounded-3xl p-6 shadow-2xl border border-[#E8DFD3] dark:border-[#382D26]">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-black text-slate-900 dark:text-white">
+              <h3 className="text-lg font-black text-[#2B201A] dark:text-[#FAF7F2]">
                 {editingEvent ? 'Edit Personal Event' : 'Add Personal Event'}
               </h3>
-              <button onClick={() => { setPersonalEventModalOpen(false); setEditingEvent(null); }} className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+              <button onClick={() => { setPersonalEventModalOpen(false); setEditingEvent(null); }} className="p-1.5 rounded-xl hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D] text-[#786C64]">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleCreatePersonalEvent} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 uppercase tracking-wider">
+                <label className="block text-xs font-bold text-[#786C64] dark:text-[#A89B91] mb-1 uppercase tracking-wider">
                   Event Title
                 </label>
                 <input
@@ -1378,13 +1343,13 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                   onChange={(e) => setNewEventTitle(e.target.value)}
                   placeholder="e.g. Database Schema Revision"
                   required
-                  className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                  className="w-full px-3.5 py-2 text-xs bg-[#F2E8DF] dark:bg-[#2C221D] rounded-xl border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2] focus:outline-none focus:ring-1 focus:ring-[#A65D3C]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 uppercase tracking-wider">
+                  <label className="block text-xs font-bold text-[#786C64] dark:text-[#A89B91] mb-1 uppercase tracking-wider">
                     Start Date
                   </label>
                   <input
@@ -1392,11 +1357,11 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                     value={newEventDate}
                     onChange={(e) => setNewEventDate(e.target.value)}
                     required
-                    className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                    className="w-full px-3.5 py-2 text-xs bg-[#F2E8DF] dark:bg-[#2C221D] rounded-xl border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 uppercase tracking-wider">
+                  <label className="block text-xs font-bold text-[#786C64] dark:text-[#A89B91] mb-1 uppercase tracking-wider">
                     End Date
                   </label>
                   <input
@@ -1404,13 +1369,13 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                     value={newEventEndDate}
                     onChange={(e) => setNewEventEndDate(e.target.value)}
                     required
-                    className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                    className="w-full px-3.5 py-2 text-xs bg-[#F2E8DF] dark:bg-[#2C221D] rounded-xl border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 uppercase tracking-wider">
+                <label className="block text-xs font-bold text-[#786C64] dark:text-[#A89B91] mb-1 uppercase tracking-wider">
                   Description
                 </label>
                 <textarea
@@ -1418,7 +1383,7 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                   onChange={(e) => setNewEventDesc(e.target.value)}
                   placeholder="Notes or details..."
                   rows={2}
-                  className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white resize-none"
+                  className="w-full px-3.5 py-2 text-xs bg-[#F2E8DF] dark:bg-[#2C221D] rounded-xl border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2] resize-none focus:outline-none focus:ring-1 focus:ring-[#A65D3C]"
                 />
               </div>
 
@@ -1426,13 +1391,13 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                 <button
                   type="button"
                   onClick={() => { setPersonalEventModalOpen(false); setEditingEvent(null); }}
-                  className="px-3 py-2 text-xs font-bold text-slate-500"
+                  className="px-3 py-2 text-xs font-bold text-[#786C64]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-sky-500 hover:bg-sky-400 text-white rounded-xl text-xs font-bold shadow-md shadow-sky-500/25"
+                  className="px-4 py-2 bg-[#A65D3C] hover:bg-[#8F4E31] text-[#FAF7F2] rounded-xl text-xs font-bold shadow-md shadow-[#A65D3C]/20"
                 >
                   {editingEvent ? 'Update Event' : 'Save Event'}
                 </button>
@@ -1444,22 +1409,22 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
 
       {/* Profile Completion Edit Modal */}
       {isProfileEditOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-in fade-in">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#261E19]/70 backdrop-blur-md animate-in fade-in">
+          <div className="w-full max-w-md bg-[#FAF7F2] dark:bg-[#241C18] rounded-3xl p-6 shadow-2xl border border-[#E8DFD3] dark:border-[#382D26]">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                <h3 className="text-lg font-black text-[#2B201A] dark:text-[#FAF7F2]">
                   Edit Profile & Bio
                 </h3>
-                <p className="text-xs text-slate-500">Bio and profile details are required to reach 100% completion.</p>
+                <p className="text-xs text-[#786C64] dark:text-[#A89B91]">Bio and profile details are required to reach 100% completion.</p>
               </div>
-              <button onClick={() => setProfileEditOpen(false)} className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+              <button onClick={() => setProfileEditOpen(false)} className="p-1.5 rounded-xl hover:bg-[#F2E8DF] dark:hover:bg-[#2C221D] text-[#786C64]">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSaveProfile} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 uppercase tracking-wider">
+                <label className="block text-xs font-bold text-[#786C64] dark:text-[#A89B91] mb-1 uppercase tracking-wider">
                   Full Name
                 </label>
                 <input
@@ -1467,12 +1432,12 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                  className="w-full px-3.5 py-2 text-xs bg-[#F2E8DF] dark:bg-[#2C221D] rounded-xl border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2] focus:outline-none focus:ring-1 focus:ring-[#A65D3C]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 uppercase tracking-wider">
+                <label className="block text-xs font-bold text-[#786C64] dark:text-[#A89B91] mb-1 uppercase tracking-wider">
                   Phone Number
                 </label>
                 <input
@@ -1480,12 +1445,12 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
                   placeholder="+91 98765 43210"
-                  className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                  className="w-full px-3.5 py-2 text-xs bg-[#F2E8DF] dark:bg-[#2C221D] rounded-xl border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2] focus:outline-none focus:ring-1 focus:ring-[#A65D3C]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 uppercase tracking-wider">
+                <label className="block text-xs font-bold text-[#786C64] dark:text-[#A89B91] mb-1 uppercase tracking-wider">
                   Avatar Image URL
                 </label>
                 <input
@@ -1493,16 +1458,16 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                   value={editAvatarUrl}
                   onChange={(e) => setEditAvatarUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                  className="w-full px-3.5 py-2 text-xs bg-[#F2E8DF] dark:bg-[#2C221D] rounded-xl border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2] focus:outline-none focus:ring-1 focus:ring-[#A65D3C]"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  <label className="block text-xs font-bold text-[#786C64] dark:text-[#A89B91] uppercase tracking-wider">
                     Bio / About Me <span className="text-red-500">*</span>
                   </label>
-                  <span className="text-[10px] text-amber-500 font-bold">Mandatory</span>
+                  <span className="text-[10px] text-[#C49A45] font-bold">Mandatory</span>
                 </div>
                 <textarea
                   value={editBio}
@@ -1510,7 +1475,7 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                   placeholder="Tell faculty and peers about your academic interests, focus areas, and goals..."
                   rows={3}
                   required
-                  className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white resize-none"
+                  className="w-full px-3.5 py-2 text-xs bg-[#F2E8DF] dark:bg-[#2C221D] rounded-xl border border-[#E8DFD3] dark:border-[#382D26] text-[#2B201A] dark:text-[#FAF7F2] resize-none focus:outline-none focus:ring-1 focus:ring-[#A65D3C]"
                 />
               </div>
 
@@ -1518,13 +1483,13 @@ export const StudentView: React.FC<StudentViewProps> = ({ activeTab, setActiveTa
                 <button
                   type="button"
                   onClick={() => setProfileEditOpen(false)}
-                  className="px-3 py-2 text-xs font-bold text-slate-500"
+                  className="px-3 py-2 text-xs font-bold text-[#786C64]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-sky-500 hover:bg-sky-400 text-white rounded-xl text-xs font-bold shadow-md shadow-sky-500/25"
+                  className="px-4 py-2 bg-[#A65D3C] hover:bg-[#8F4E31] text-[#FAF7F2] rounded-xl text-xs font-bold shadow-md shadow-[#A65D3C]/20"
                 >
                   Save Profile
                 </button>
